@@ -11,6 +11,7 @@ export type KikuConfig = {
   blurNsfw: boolean;
   muteNsfw: boolean;
   pictureOnFront: boolean;
+  showPictureDirectlyOnFront: boolean;
   showTheme: boolean;
   showStartupTime: boolean;
   ankiConnectAddress: string;
@@ -43,25 +44,70 @@ export type KikuConfig = {
 };
 
 // oxfmt-ignore
-export const tailwindSize = [ "xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl", "5xl", "6xl", "7xl", "8xl", "9xl", ] as const;
+export const tailwindSize = [
+  "xs",
+  "sm",
+  "md",
+  "lg",
+  "xl",
+  "2xl",
+  "3xl",
+  "4xl",
+  "5xl",
+  "6xl",
+  "7xl",
+  "8xl",
+  "9xl",
+] as const;
 export type TailwindSize = (typeof tailwindSize)[number];
 
-export const definitionStyle = ["normal", "single-page", "glossary-split"] as const;
+export const definitionStyle = [
+  "normal",
+  "single-page",
+  "glossary-split",
+] as const;
 export type DefinitionStyle = (typeof definitionStyle)[number];
 export const tailwindFontSizeVar = {
   xs: { fontSize: "var(--text-xs)", lineHeight: "var(--text-xs--line-height)" },
   sm: { fontSize: "var(--text-sm)", lineHeight: "var(--text-sm--line-height)" },
-  md: { fontSize: "var(--text-base)", lineHeight: "var(--text-base--line-height)" },
+  md: {
+    fontSize: "var(--text-base)",
+    lineHeight: "var(--text-base--line-height)",
+  },
   lg: { fontSize: "var(--text-lg)", lineHeight: "var(--text-lg--line-height)" },
   xl: { fontSize: "var(--text-xl)", lineHeight: "var(--text-xl--line-height)" },
-  "2xl": { fontSize: "var(--text-2xl)", lineHeight: "var(--text-2xl--line-height)" },
-  "3xl": { fontSize: "var(--text-3xl)", lineHeight: "var(--text-3xl--line-height)" },
-  "4xl": { fontSize: "var(--text-4xl)", lineHeight: "var(--text-4xl--line-height)" },
-  "5xl": { fontSize: "var(--text-5xl)", lineHeight: "var(--text-5xl--line-height)" },
-  "6xl": { fontSize: "var(--text-6xl)", lineHeight: "var(--text-6xl--line-height)" },
-  "7xl": { fontSize: "var(--text-7xl)", lineHeight: "var(--text-7xl--line-height)" },
-  "8xl": { fontSize: "var(--text-8xl)", lineHeight: "var(--text-8xl--line-height)" },
-  "9xl": { fontSize: "var(--text-9xl)", lineHeight: "var(--text-9xl--line-height)" },
+  "2xl": {
+    fontSize: "var(--text-2xl)",
+    lineHeight: "var(--text-2xl--line-height)",
+  },
+  "3xl": {
+    fontSize: "var(--text-3xl)",
+    lineHeight: "var(--text-3xl--line-height)",
+  },
+  "4xl": {
+    fontSize: "var(--text-4xl)",
+    lineHeight: "var(--text-4xl--line-height)",
+  },
+  "5xl": {
+    fontSize: "var(--text-5xl)",
+    lineHeight: "var(--text-5xl--line-height)",
+  },
+  "6xl": {
+    fontSize: "var(--text-6xl)",
+    lineHeight: "var(--text-6xl--line-height)",
+  },
+  "7xl": {
+    fontSize: "var(--text-7xl)",
+    lineHeight: "var(--text-7xl--line-height)",
+  },
+  "8xl": {
+    fontSize: "var(--text-8xl)",
+    lineHeight: "var(--text-8xl--line-height)",
+  },
+  "9xl": {
+    fontSize: "var(--text-9xl)",
+    lineHeight: "var(--text-9xl--line-height)",
+  },
 } as const;
 
 export const tailwindContainerSize = ["4xl", "5xl", "6xl", "7xl"] as const;
@@ -82,54 +128,160 @@ const rootDatasetArray = [
 ] as const;
 export type RootDatasetKey = (typeof rootDatasetArray)[number];
 export type RootDataset = Partial<Record<RootDatasetKey, string>>;
-export const rootDatasetConfigWhitelist = new Set<RootDatasetKey>(rootDatasetArray);
+export const rootDatasetConfigWhitelist = new Set<RootDatasetKey>(
+  rootDatasetArray,
+);
 
-export function validateConfig(config: KikuConfig, logger?: Logger): KikuConfig {
+export function validateConfig(
+  config: KikuConfig,
+  logger?: Logger,
+): KikuConfig {
   try {
     if (typeof config !== "object" || config === null) throw new Error();
 
     // oxfmt-ignore
     const valid: KikuConfig = {
-      theme: daisyUIThemes.includes(config.theme) ? config.theme : defaultConfig.theme,
-      themeDark: daisyUIThemes.includes(config.themeDark) ? config.themeDark : defaultConfig.themeDark,
-      systemFontPrimary: typeof config.systemFontPrimary === "string" ? config.systemFontPrimary : defaultConfig.systemFontPrimary,
-      systemFontSecondary: typeof config.systemFontSecondary === "string" ? config.systemFontSecondary : defaultConfig.systemFontSecondary,
+      theme: daisyUIThemes.includes(config.theme)
+        ? config.theme
+        : defaultConfig.theme,
+      themeDark: daisyUIThemes.includes(config.themeDark)
+        ? config.themeDark
+        : defaultConfig.themeDark,
+      systemFontPrimary:
+        typeof config.systemFontPrimary === "string"
+          ? config.systemFontPrimary
+          : defaultConfig.systemFontPrimary,
+      systemFontSecondary:
+        typeof config.systemFontSecondary === "string"
+          ? config.systemFontSecondary
+          : defaultConfig.systemFontSecondary,
 
-      blurNsfw: typeof config.blurNsfw === "boolean" ? config.blurNsfw : defaultConfig.blurNsfw,
-      muteNsfw: typeof config.muteNsfw === "boolean" ? config.muteNsfw : defaultConfig.muteNsfw,
-      pictureOnFront: typeof config.pictureOnFront === "boolean" ? config.pictureOnFront : defaultConfig.pictureOnFront,
-      showTheme: typeof config.showTheme === "boolean" ? config.showTheme : defaultConfig.showTheme,
-      showStartupTime: typeof config.showStartupTime === "boolean" ? config.showStartupTime : defaultConfig.showStartupTime,
-      ankiConnectAddress: typeof config.ankiConnectAddress === "string" ? config.ankiConnectAddress : defaultConfig.ankiConnectAddress,
-      ankiDroidEnableIntegration: typeof config.ankiDroidEnableIntegration === "boolean" ? config.ankiDroidEnableIntegration : defaultConfig.ankiDroidEnableIntegration,
-      ankiDroidReverseSwipeDirection: typeof config.ankiDroidReverseSwipeDirection === "boolean" ? config.ankiDroidReverseSwipeDirection : defaultConfig.ankiDroidReverseSwipeDirection,
-      swapSentenceAndDefinitionOnMobile: typeof config.swapSentenceAndDefinitionOnMobile === "boolean" ? config.swapSentenceAndDefinitionOnMobile : defaultConfig.swapSentenceAndDefinitionOnMobile,
-      preferAnkiConnect: typeof config.preferAnkiConnect === "boolean" ? config.preferAnkiConnect : defaultConfig.preferAnkiConnect,
+      blurNsfw:
+        typeof config.blurNsfw === "boolean"
+          ? config.blurNsfw
+          : defaultConfig.blurNsfw,
+      muteNsfw:
+        typeof config.muteNsfw === "boolean"
+          ? config.muteNsfw
+          : defaultConfig.muteNsfw,
+      pictureOnFront:
+        typeof config.pictureOnFront === "boolean"
+          ? config.pictureOnFront
+          : defaultConfig.pictureOnFront,
+      showPictureDirectlyOnFront:
+        typeof config.showPictureDirectlyOnFront === "boolean"
+          ? config.showPictureDirectlyOnFront
+          : defaultConfig.showPictureDirectlyOnFront,
+      showTheme:
+        typeof config.showTheme === "boolean"
+          ? config.showTheme
+          : defaultConfig.showTheme,
+      showStartupTime:
+        typeof config.showStartupTime === "boolean"
+          ? config.showStartupTime
+          : defaultConfig.showStartupTime,
+      ankiConnectAddress:
+        typeof config.ankiConnectAddress === "string"
+          ? config.ankiConnectAddress
+          : defaultConfig.ankiConnectAddress,
+      ankiDroidEnableIntegration:
+        typeof config.ankiDroidEnableIntegration === "boolean"
+          ? config.ankiDroidEnableIntegration
+          : defaultConfig.ankiDroidEnableIntegration,
+      ankiDroidReverseSwipeDirection:
+        typeof config.ankiDroidReverseSwipeDirection === "boolean"
+          ? config.ankiDroidReverseSwipeDirection
+          : defaultConfig.ankiDroidReverseSwipeDirection,
+      swapSentenceAndDefinitionOnMobile:
+        typeof config.swapSentenceAndDefinitionOnMobile === "boolean"
+          ? config.swapSentenceAndDefinitionOnMobile
+          : defaultConfig.swapSentenceAndDefinitionOnMobile,
+      preferAnkiConnect:
+        typeof config.preferAnkiConnect === "boolean"
+          ? config.preferAnkiConnect
+          : defaultConfig.preferAnkiConnect,
 
-      modHidden: typeof config.modHidden === "boolean" ? config.modHidden : defaultConfig.modHidden,
-      modHiddenDuration: typeof config.modHiddenDuration === "number" && config.modHiddenDuration > 0 ? config.modHiddenDuration : defaultConfig.modHiddenDuration,
-      modVertical: typeof config.modVertical === "boolean" ? config.modVertical : defaultConfig.modVertical,
-      definitionStyle: definitionStyle.includes(config.definitionStyle) ? config.definitionStyle : defaultConfig.definitionStyle,
-      definitionPictureFromGlossary: typeof config.definitionPictureFromGlossary === "boolean" ? config.definitionPictureFromGlossary : defaultConfig.definitionPictureFromGlossary,
-      relatedExpressionExcludeNewCards: typeof config.relatedExpressionExcludeNewCards === "boolean" ? config.relatedExpressionExcludeNewCards : defaultConfig.relatedExpressionExcludeNewCards,
-      relatedExpressionFallback: typeof config.relatedExpressionFallback === "boolean" ? config.relatedExpressionFallback : defaultConfig.relatedExpressionFallback,
+      modHidden:
+        typeof config.modHidden === "boolean"
+          ? config.modHidden
+          : defaultConfig.modHidden,
+      modHiddenDuration:
+        typeof config.modHiddenDuration === "number" &&
+        config.modHiddenDuration > 0
+          ? config.modHiddenDuration
+          : defaultConfig.modHiddenDuration,
+      modVertical:
+        typeof config.modVertical === "boolean"
+          ? config.modVertical
+          : defaultConfig.modVertical,
+      definitionStyle: definitionStyle.includes(config.definitionStyle)
+        ? config.definitionStyle
+        : defaultConfig.definitionStyle,
+      definitionPictureFromGlossary:
+        typeof config.definitionPictureFromGlossary === "boolean"
+          ? config.definitionPictureFromGlossary
+          : defaultConfig.definitionPictureFromGlossary,
+      relatedExpressionExcludeNewCards:
+        typeof config.relatedExpressionExcludeNewCards === "boolean"
+          ? config.relatedExpressionExcludeNewCards
+          : defaultConfig.relatedExpressionExcludeNewCards,
+      relatedExpressionFallback:
+        typeof config.relatedExpressionFallback === "boolean"
+          ? config.relatedExpressionFallback
+          : defaultConfig.relatedExpressionFallback,
 
-      fontSizeBaseExpression: tailwindSize.includes(config.fontSizeBaseExpression) ? config.fontSizeBaseExpression : defaultConfig.fontSizeBaseExpression,
-      fontSizeBasePitch: tailwindSize.includes(config.fontSizeBasePitch) ? config.fontSizeBasePitch : defaultConfig.fontSizeBasePitch,
-      fontSizeBaseSentence: tailwindSize.includes(config.fontSizeBaseSentence) ? config.fontSizeBaseSentence : defaultConfig.fontSizeBaseSentence,
-      fontSizeBaseMiscInfo: tailwindSize.includes(config.fontSizeBaseMiscInfo) ? config.fontSizeBaseMiscInfo : defaultConfig.fontSizeBaseMiscInfo,
-      fontSizeBaseHint: tailwindSize.includes(config.fontSizeBaseHint) ? config.fontSizeBaseHint : defaultConfig.fontSizeBaseHint,
-      fontSizeSmExpression: tailwindSize.includes(config.fontSizeSmExpression) ? config.fontSizeSmExpression : defaultConfig.fontSizeSmExpression,
-      fontSizeSmPitch: tailwindSize.includes(config.fontSizeSmPitch) ? config.fontSizeSmPitch : defaultConfig.fontSizeSmPitch,
-      fontSizeSmSentence: tailwindSize.includes(config.fontSizeSmSentence) ? config.fontSizeSmSentence : defaultConfig.fontSizeSmSentence,
-      fontSizeSmMiscInfo: tailwindSize.includes(config.fontSizeSmMiscInfo) ? config.fontSizeSmMiscInfo : defaultConfig.fontSizeSmMiscInfo,
-      fontSizeSmHint: tailwindSize.includes(config.fontSizeSmHint) ? config.fontSizeSmHint : defaultConfig.fontSizeSmHint,
+      fontSizeBaseExpression: tailwindSize.includes(
+        config.fontSizeBaseExpression,
+      )
+        ? config.fontSizeBaseExpression
+        : defaultConfig.fontSizeBaseExpression,
+      fontSizeBasePitch: tailwindSize.includes(config.fontSizeBasePitch)
+        ? config.fontSizeBasePitch
+        : defaultConfig.fontSizeBasePitch,
+      fontSizeBaseSentence: tailwindSize.includes(config.fontSizeBaseSentence)
+        ? config.fontSizeBaseSentence
+        : defaultConfig.fontSizeBaseSentence,
+      fontSizeBaseMiscInfo: tailwindSize.includes(config.fontSizeBaseMiscInfo)
+        ? config.fontSizeBaseMiscInfo
+        : defaultConfig.fontSizeBaseMiscInfo,
+      fontSizeBaseHint: tailwindSize.includes(config.fontSizeBaseHint)
+        ? config.fontSizeBaseHint
+        : defaultConfig.fontSizeBaseHint,
+      fontSizeSmExpression: tailwindSize.includes(config.fontSizeSmExpression)
+        ? config.fontSizeSmExpression
+        : defaultConfig.fontSizeSmExpression,
+      fontSizeSmPitch: tailwindSize.includes(config.fontSizeSmPitch)
+        ? config.fontSizeSmPitch
+        : defaultConfig.fontSizeSmPitch,
+      fontSizeSmSentence: tailwindSize.includes(config.fontSizeSmSentence)
+        ? config.fontSizeSmSentence
+        : defaultConfig.fontSizeSmSentence,
+      fontSizeSmMiscInfo: tailwindSize.includes(config.fontSizeSmMiscInfo)
+        ? config.fontSizeSmMiscInfo
+        : defaultConfig.fontSizeSmMiscInfo,
+      fontSizeSmHint: tailwindSize.includes(config.fontSizeSmHint)
+        ? config.fontSizeSmHint
+        : defaultConfig.fontSizeSmHint,
 
-      layoutMaxWidth: tailwindContainerSize.includes(config.layoutMaxWidth) ? config.layoutMaxWidth : defaultConfig.layoutMaxWidth,
-      keybindDefinitionPrev: typeof config.keybindDefinitionPrev === "string" ? config.keybindDefinitionPrev : defaultConfig.keybindDefinitionPrev,
-      keybindDefinitionNext: typeof config.keybindDefinitionNext === "string" ? config.keybindDefinitionNext : defaultConfig.keybindDefinitionNext,
-      keybindFieldGroupPrev: typeof config.keybindFieldGroupPrev === "string" ? config.keybindFieldGroupPrev : defaultConfig.keybindFieldGroupPrev,
-      keybindFieldGroupNext: typeof config.keybindFieldGroupNext === "string" ? config.keybindFieldGroupNext : defaultConfig.keybindFieldGroupNext,
+      layoutMaxWidth: tailwindContainerSize.includes(config.layoutMaxWidth)
+        ? config.layoutMaxWidth
+        : defaultConfig.layoutMaxWidth,
+      keybindDefinitionPrev:
+        typeof config.keybindDefinitionPrev === "string"
+          ? config.keybindDefinitionPrev
+          : defaultConfig.keybindDefinitionPrev,
+      keybindDefinitionNext:
+        typeof config.keybindDefinitionNext === "string"
+          ? config.keybindDefinitionNext
+          : defaultConfig.keybindDefinitionNext,
+      keybindFieldGroupPrev:
+        typeof config.keybindFieldGroupPrev === "string"
+          ? config.keybindFieldGroupPrev
+          : defaultConfig.keybindFieldGroupPrev,
+      keybindFieldGroupNext:
+        typeof config.keybindFieldGroupNext === "string"
+          ? config.keybindFieldGroupNext
+          : defaultConfig.keybindFieldGroupNext,
     };
 
     return valid;
@@ -208,29 +360,49 @@ export function getCssVar(config: KikuConfig) {
     "--font-primary": config.systemFontPrimary,
     "--font-secondary": config.systemFontSecondary,
 
-    "--font-size-base-expression": tailwindFontSizeVar[config.fontSizeBaseExpression].fontSize,
-    "--line-height-base-expression": tailwindFontSizeVar[config.fontSizeBaseExpression].lineHeight,
-    "--font-size-base-pitch": tailwindFontSizeVar[config.fontSizeBasePitch].fontSize,
-    "--line-height-base-pitch": tailwindFontSizeVar[config.fontSizeBasePitch].lineHeight,
-    "--font-size-base-sentence": tailwindFontSizeVar[config.fontSizeBaseSentence].fontSize,
-    "--line-height-base-sentence": tailwindFontSizeVar[config.fontSizeBaseSentence].lineHeight,
-    "--font-size-base-misc-info": tailwindFontSizeVar[config.fontSizeBaseMiscInfo].fontSize,
-    "--line-height-base-misc-info": tailwindFontSizeVar[config.fontSizeBaseMiscInfo].lineHeight,
-    "--font-size-base-hint": tailwindFontSizeVar[config.fontSizeBaseHint].fontSize,
-    "--line-height-base-hint": tailwindFontSizeVar[config.fontSizeBaseHint].lineHeight,
+    "--font-size-base-expression":
+      tailwindFontSizeVar[config.fontSizeBaseExpression].fontSize,
+    "--line-height-base-expression":
+      tailwindFontSizeVar[config.fontSizeBaseExpression].lineHeight,
+    "--font-size-base-pitch":
+      tailwindFontSizeVar[config.fontSizeBasePitch].fontSize,
+    "--line-height-base-pitch":
+      tailwindFontSizeVar[config.fontSizeBasePitch].lineHeight,
+    "--font-size-base-sentence":
+      tailwindFontSizeVar[config.fontSizeBaseSentence].fontSize,
+    "--line-height-base-sentence":
+      tailwindFontSizeVar[config.fontSizeBaseSentence].lineHeight,
+    "--font-size-base-misc-info":
+      tailwindFontSizeVar[config.fontSizeBaseMiscInfo].fontSize,
+    "--line-height-base-misc-info":
+      tailwindFontSizeVar[config.fontSizeBaseMiscInfo].lineHeight,
+    "--font-size-base-hint":
+      tailwindFontSizeVar[config.fontSizeBaseHint].fontSize,
+    "--line-height-base-hint":
+      tailwindFontSizeVar[config.fontSizeBaseHint].lineHeight,
 
-    "--font-size-sm-expression": tailwindFontSizeVar[config.fontSizeSmExpression].fontSize,
-    "--line-height-sm-expression": tailwindFontSizeVar[config.fontSizeSmExpression].lineHeight,
-    "--font-size-sm-pitch": tailwindFontSizeVar[config.fontSizeSmPitch].fontSize,
-    "--line-height-sm-pitch": tailwindFontSizeVar[config.fontSizeSmPitch].lineHeight,
-    "--font-size-sm-sentence": tailwindFontSizeVar[config.fontSizeSmSentence].fontSize,
-    "--line-height-sm-sentence": tailwindFontSizeVar[config.fontSizeSmSentence].lineHeight,
-    "--font-size-sm-misc-info": tailwindFontSizeVar[config.fontSizeSmMiscInfo].fontSize,
-    "--line-height-sm-misc-info": tailwindFontSizeVar[config.fontSizeSmMiscInfo].lineHeight,
+    "--font-size-sm-expression":
+      tailwindFontSizeVar[config.fontSizeSmExpression].fontSize,
+    "--line-height-sm-expression":
+      tailwindFontSizeVar[config.fontSizeSmExpression].lineHeight,
+    "--font-size-sm-pitch":
+      tailwindFontSizeVar[config.fontSizeSmPitch].fontSize,
+    "--line-height-sm-pitch":
+      tailwindFontSizeVar[config.fontSizeSmPitch].lineHeight,
+    "--font-size-sm-sentence":
+      tailwindFontSizeVar[config.fontSizeSmSentence].fontSize,
+    "--line-height-sm-sentence":
+      tailwindFontSizeVar[config.fontSizeSmSentence].lineHeight,
+    "--font-size-sm-misc-info":
+      tailwindFontSizeVar[config.fontSizeSmMiscInfo].fontSize,
+    "--line-height-sm-misc-info":
+      tailwindFontSizeVar[config.fontSizeSmMiscInfo].lineHeight,
     "--font-size-sm-hint": tailwindFontSizeVar[config.fontSizeSmHint].fontSize,
-    "--line-height-sm-hint": tailwindFontSizeVar[config.fontSizeSmHint].lineHeight,
+    "--line-height-sm-hint":
+      tailwindFontSizeVar[config.fontSizeSmHint].lineHeight,
 
-    "--layout-max-width": tailwindContainerSizeVar[config.layoutMaxWidth].maxWidth,
+    "--layout-max-width":
+      tailwindContainerSizeVar[config.layoutMaxWidth].maxWidth,
     "--color-base-100": colorBase100Map[config.theme],
   };
 
@@ -241,7 +413,7 @@ export function getCssVarDark(config: KikuConfig) {
   // oxfmt-ignore
   const cssVar: CssVarDark = {
     "--color-base-100": colorBase100Map[config.themeDark],
-  }
+  };
 
   return cssVar;
 }
@@ -286,7 +458,10 @@ export const DARK_VARS_REGEX =
   /\.card:has\(> #qa, #content > #qa\)\.nightMode, \.nightMode #kiku-host::part\(root\), \.nightMode #kiku-root, :host\(\[data-dark-mode\]\) #kiku-root \{[^]*?\}/;
 
 export function generateCssVars(vars: Record<string, string>): string {
-  return objectToCss(".card:has(> #qa, #content > #qa), #kiku-host::part(root), #kiku-root", vars);
+  return objectToCss(
+    ".card:has(> #qa, #content > #qa), #kiku-host::part(root), #kiku-root",
+    vars,
+  );
 }
 
 export function generateCssVarsDark(vars: Record<string, string>): string {

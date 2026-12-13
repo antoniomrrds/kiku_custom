@@ -26,7 +26,10 @@ import {
   generateCssVarsDark,
 } from "#/src/lib/config";
 import { constants } from "#/src/lib/contants";
-import { useNavigationTransition, useThemeTransition } from "#/src/hooks/transition";
+import {
+  useNavigationTransition,
+  useThemeTransition,
+} from "#/src/hooks/transition";
 import { capitalize } from "#/src/lib/text";
 import { daisyUIThemes, type DaisyUITheme } from "#/src/lib/theme";
 import { useAnkiFieldContext } from "#/src/contexts/AnkiFieldsContext";
@@ -65,8 +68,14 @@ function toDatasetString(obj: Record<string, string | number | boolean>) {
 
 export function Settings() {
   const { $config } = useConfigContext();
-  const { $general, logger, isAnkiDesktop, isAnkiWeb, $checkAnkiConnect, $$ankiConnect } =
-    useGeneralContext();
+  const {
+    $general,
+    logger,
+    isAnkiDesktop,
+    isAnkiWeb,
+    $checkAnkiConnect,
+    $$ankiConnect,
+  } = useGeneralContext();
   const { navigateBack } = useNavigationTransition();
   const $ready = createMemo(() => $$ankiConnect.state === "ready");
 
@@ -76,7 +85,9 @@ export function Settings() {
       await AnkiConnect.saveConfig($config);
       $general.toast.success("Saved! Restart Anki to apply changes.");
     } catch (e) {
-      $general.toast.error(`Failed to save config: ${e instanceof Error ? e.message : ""}`);
+      $general.toast.error(
+        `Failed to save config: ${e instanceof Error ? e.message : ""}`,
+      );
     }
   };
 
@@ -137,7 +148,8 @@ export function Settings() {
                   class="btn pointer-events-auto"
                   classList={{
                     "btn-primary": $ready(),
-                    "btn-disabled bg-base-300 text-base-content-faint": !$ready(),
+                    "btn-disabled bg-base-300 text-base-content-faint":
+                      !$ready(),
                   }}
                   disabled={!$ready()}
                   on:click={saveConfig}
@@ -159,11 +171,18 @@ function KikuIcon() {
     const cached = sessionStorage.getItem(constants.key["kiku-latest-version"]);
     if (cached) return cached;
 
-    const checked = sessionStorage.getItem(constants.key["kiku-latest-version-checked"]);
+    const checked = sessionStorage.getItem(
+      constants.key["kiku-latest-version-checked"],
+    );
     if (checked) return null;
-    sessionStorage.setItem(constants.key["kiku-latest-version-checked"], "true");
+    sessionStorage.setItem(
+      constants.key["kiku-latest-version-checked"],
+      "true",
+    );
 
-    const res = await fetch("https://api.github.com/repos/youyoumu/kiku/releases/latest");
+    const res = await fetch(
+      "https://api.github.com/repos/youyoumu/kiku/releases/latest",
+    );
     if (!res.ok) return null;
     const data = await res.json();
     const tag_name = data?.tag_name;
@@ -177,7 +196,11 @@ function KikuIcon() {
     <div class="flex flex-col items-center text-base-content-faint justify-center">
       <div class="text-base-content-subtle-200 text-6xl">菊</div>
       <div class="flex items-center gap-1.5">
-        <KikuVersion latestVersion={$$latestVersion.state === "ready" ? $$latestVersion() : null} />
+        <KikuVersion
+          latestVersion={
+            $$latestVersion.state === "ready" ? $$latestVersion() : null
+          }
+        />
       </div>
     </div>
   );
@@ -185,7 +208,9 @@ function KikuIcon() {
 
 function KikuVersion(props: { latestVersion?: string | null }) {
   const $version = createMemo(() =>
-    props.latestVersion && props.latestVersion !== constants.VERSION ? props.latestVersion : null,
+    props.latestVersion && props.latestVersion !== constants.VERSION
+      ? props.latestVersion
+      : null,
   );
   return (
     <>
@@ -219,7 +244,11 @@ function KikuVersion(props: { latestVersion?: string | null }) {
 }
 
 function Section(props: { children: JSX.Element }) {
-  return <div class="flex flex-col gap-2 sm:gap-4 animate-fade-in relative">{props.children}</div>;
+  return (
+    <div class="flex flex-col gap-2 sm:gap-4 animate-fade-in relative">
+      {props.children}
+    </div>
+  );
 }
 
 function SectionTitle(props: { children: JSX.Element }) {
@@ -227,7 +256,7 @@ function SectionTitle(props: { children: JSX.Element }) {
 }
 
 function GeneralSettings() {
-  const { $isConfigOutOfSync } = useConfigContext();
+  const { $isConfigOutOfSync, $config, $setConfig } = useConfigContext();
   const [$showOutOfSync, $setShowOutOfSync] = createSignal(false);
 
   createEffect(() => {
@@ -244,20 +273,53 @@ function GeneralSettings() {
       <Show when={$showOutOfSync()}>
         <div role="alert" class="alert alert-warning">
           <span>
-            The card template is out of sync with your current theme or display settings. Until you
-            click Save and restart Anki, there might be a flash of the wrong theme.
+            The card template is out of sync with your current theme or display
+            settings. Until you click Save and restart Anki, there might be a
+            flash of the wrong theme.
           </span>
         </div>
       </Show>
       <SectionTitle>General</SectionTitle>
       <div class="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] sm:grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] rounded-box gap-2 sm:gap-4">
         <ToggleSetting configKey="blurNsfw" label="Blur NSFW" />
-        <ToggleSetting configKey="pictureOnFront" label="Picture on Front" />
-        <ToggleSetting
-          configKey="muteNsfw"
-          label="Mute NSFW"
-          tooltip="Prevent SentenceAudio from playing on NSFW cards. Does not work with AnkiDroid old study screen"
-        />
+        <fieldset class="fieldset py-0">
+          <legend class="fieldset-legend">Picture on Front</legend>
+          <label class="label">
+            <input
+              type="checkbox"
+              checked={$config.pictureOnFront}
+              class="toggle"
+              on:change={(e) => {
+                $setConfig("pictureOnFront", e.target.checked);
+              }}
+            />
+          </label>
+        </fieldset>
+        <fieldset class="fieldset py-0">
+          <legend class="fieldset-legend">
+            {!$config.pictureOnFront
+              ? 'Enable "Picture on Front" first.'
+              : "Display pictures immediately without clicking."}
+            <div
+              class="tooltip"
+              data-tip="Display the picture automatically on the front side instead of requiring a click."
+            >
+              <InfoIcon class="size-4 text-base-content-calm" />
+            </div>
+          </legend>
+
+          <label class="label">
+            <input
+              type="checkbox"
+              checked={$config.showPictureDirectlyOnFront}
+              disabled={!$config.pictureOnFront}
+              class="toggle"
+              on:change={(e) => {
+                $setConfig("showPictureDirectlyOnFront", e.target.checked);
+              }}
+            />
+          </label>
+        </fieldset>
         <ToggleSetting
           configKey="swapSentenceAndDefinitionOnMobile"
           label="Mobile Layout Alt"
@@ -310,12 +372,14 @@ function DefinitionSettings() {
             {
               value: "normal",
               label: "Normal (3 Pages)",
-              description: "Shows Selection, Main Definition, and Glossary as separate pages.",
+              description:
+                "Shows Selection, Main Definition, and Glossary as separate pages.",
             },
             {
               value: "single-page",
               label: "Single Page (Appended)",
-              description: "Appends all definitions into a single scrollable page.",
+              description:
+                "Appends all definitions into a single scrollable page.",
             },
             {
               value: "glossary-split",
@@ -359,7 +423,10 @@ function ModSettings() {
       <div>
         <div class="text-lg font-bold flex gap-2 items-center">
           Vertical
-          <div class="tooltip" data-tip="Expression appears in the vertical direction">
+          <div
+            class="tooltip"
+            data-tip="Expression appears in the vertical direction"
+          >
             <InfoIcon class="size-4 text-base-content-calm" />
           </div>
         </div>
@@ -403,7 +470,10 @@ function ThemeSettings() {
     <Section>
       <div class="flex gap-x-4 sm:gap-x-2 gap-y-1 items-center flex-wrap">
         <SectionTitle>Theme</SectionTitle>
-        <div role="tablist" class="tabs tabs-sm sm:tabs-md tabs-box self-start flex-nowrap">
+        <div
+          role="tablist"
+          class="tabs tabs-sm sm:tabs-md tabs-box self-start flex-nowrap"
+        >
           <button
             role="tab"
             class="tab"
@@ -425,7 +495,9 @@ function ThemeSettings() {
         </div>
         <Show when={$hasModified() && $darkMode() !== initialDarkMode}>
           <div class="text-xs text-base-content-faint flex items-center gap-2">
-            <span>{$darkMode() ? "Dark" : "Light"} theme has been emulated</span>
+            <span>
+              {$darkMode() ? "Dark" : "Light"} theme has been emulated
+            </span>
             <button
               class="text-base-content-soft"
               on:click={() => $setDarkMode(initialDarkMode)}
@@ -451,7 +523,10 @@ function ThemeSettings() {
   );
 }
 
-function ThemeGrid(props: { selected: DaisyUITheme; onSelect: (theme: DaisyUITheme) => void }) {
+function ThemeGrid(props: {
+  selected: DaisyUITheme;
+  onSelect: (theme: DaisyUITheme) => void;
+}) {
   return (
     <div class="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] rounded-box gap-2 sm:gap-4">
       {daisyUIThemes.map((theme, i) => {
@@ -476,16 +551,24 @@ function ThemeGrid(props: { selected: DaisyUITheme; onSelect: (theme: DaisyUIThe
                   <div class="font-bold">{capitalize(theme)}</div>
                   <div class="flex flex-wrap gap-1">
                     <div class="bg-primary flex aspect-square w-5 items-center justify-center rounded">
-                      <div class="text-primary-content text-sm font-bold">{even ? "J" : "R"}</div>
+                      <div class="text-primary-content text-sm font-bold">
+                        {even ? "J" : "R"}
+                      </div>
                     </div>
                     <div class="bg-secondary flex aspect-square w-5 items-center justify-center rounded">
-                      <div class="text-secondary-content text-sm font-bold">{even ? "U" : "E"}</div>
+                      <div class="text-secondary-content text-sm font-bold">
+                        {even ? "U" : "E"}
+                      </div>
                     </div>
                     <div class="bg-accent flex aspect-square w-5 items-center justify-center rounded">
-                      <div class="text-accent-content text-sm font-bold">{even ? "S" : "A"}</div>
+                      <div class="text-accent-content text-sm font-bold">
+                        {even ? "S" : "A"}
+                      </div>
                     </div>
                     <div class="bg-neutral flex aspect-square w-5 items-center justify-center rounded">
-                      <div class="text-neutral-content text-sm font-bold">{even ? "T" : "D"}</div>
+                      <div class="text-neutral-content text-sm font-bold">
+                        {even ? "T" : "D"}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -525,20 +608,41 @@ function FontSizeSettings() {
           <div>
             <div class="text-lg font-bold">Mobile</div>
             <div class="grid grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] rounded-box gap-x-4 gap-y-4 sm:gap-y-2">
-              <FontSizeRangeSetting configKey="fontSizeBaseExpression" label="Expression" />
-              <FontSizeRangeSetting configKey="fontSizeBasePitch" label="Pitch" />
-              <FontSizeRangeSetting configKey="fontSizeBaseSentence" label="Sentence" />
-              <FontSizeRangeSetting configKey="fontSizeBaseMiscInfo" label="Misc Info" />
+              <FontSizeRangeSetting
+                configKey="fontSizeBaseExpression"
+                label="Expression"
+              />
+              <FontSizeRangeSetting
+                configKey="fontSizeBasePitch"
+                label="Pitch"
+              />
+              <FontSizeRangeSetting
+                configKey="fontSizeBaseSentence"
+                label="Sentence"
+              />
+              <FontSizeRangeSetting
+                configKey="fontSizeBaseMiscInfo"
+                label="Misc Info"
+              />
               <FontSizeRangeSetting configKey="fontSizeBaseHint" label="Hint" />
             </div>
           </div>
           <div>
             <div class="text-lg font-bold">Desktop</div>
             <div class="grid grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] rounded-box gap-x-4 gap-y-4 sm:gap-y-2">
-              <FontSizeRangeSetting configKey="fontSizeSmExpression" label="Expression" />
+              <FontSizeRangeSetting
+                configKey="fontSizeSmExpression"
+                label="Expression"
+              />
               <FontSizeRangeSetting configKey="fontSizeSmPitch" label="Pitch" />
-              <FontSizeRangeSetting configKey="fontSizeSmSentence" label="Sentence" />
-              <FontSizeRangeSetting configKey="fontSizeSmMiscInfo" label="Misc Info" />
+              <FontSizeRangeSetting
+                configKey="fontSizeSmSentence"
+                label="Sentence"
+              />
+              <FontSizeRangeSetting
+                configKey="fontSizeSmMiscInfo"
+                label="Misc Info"
+              />
               <FontSizeRangeSetting configKey="fontSizeSmHint" label="Hint" />
             </div>
           </div>
@@ -548,7 +652,10 @@ function FontSizeSettings() {
   );
 }
 
-function FontSizeRangeSetting(props: { configKey: NumStrConfigKey; label: string }) {
+function FontSizeRangeSetting(props: {
+  configKey: NumStrConfigKey;
+  label: string;
+}) {
   return (
     <RangeSetting
       configKey={props.configKey}
@@ -612,12 +719,16 @@ function AnkiDroidSettings() {
       <SectionTitle>AnkiDroid</SectionTitle>
       <Show when={isAnkiDroidNewStudyScreen}>
         <div role="alert" class="alert alert-warning">
-          AnkiDroid integration is not available on AnkiDroid new study screen yet.
+          AnkiDroid integration is not available on AnkiDroid new study screen
+          yet.
         </div>
       </Show>
       <div>
         <div class="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] rounded-box gap-x-4 gap-y-2">
-          <ToggleSetting configKey="ankiDroidEnableIntegration" label="Enable Integration" />
+          <ToggleSetting
+            configKey="ankiDroidEnableIntegration"
+            label="Enable Integration"
+          />
           <ToggleSetting
             configKey="ankiDroidReverseSwipeDirection"
             label="Reverse Swipe Direction"
@@ -706,8 +817,14 @@ function DebugSettings() {
       <div class="collapse-content p-0">
         <div class="flex flex-col gap-4 animate-fade-in ">
           <div class="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] rounded-box gap-x-4 gap-y-2">
-            <TextSetting configKey="ankiConnectAddress" label="AnkiConnect Address" />
-            <ToggleSetting configKey="showStartupTime" label="Show Startup Time" />
+            <TextSetting
+              configKey="ankiConnectAddress"
+              label="AnkiConnect Address"
+            />
+            <ToggleSetting
+              configKey="showStartupTime"
+              label="Show Startup Time"
+            />
           </div>
           <div class="flex flex-col gap-2">
             <div class="flex gap-2 items-center">
@@ -724,13 +841,17 @@ function DebugSettings() {
               <div class="text-lg">Expected CSS Variables</div>
               <ClipboardCopyButton text={() => $expectedCssVar()} />
             </div>
-            <pre class="text-xs bg-base-200 p-4 rounded-lg overflow-auto">{$expectedCssVar()}</pre>
+            <pre class="text-xs bg-base-200 p-4 rounded-lg overflow-auto">
+              {$expectedCssVar()}
+            </pre>
           </div>
 
           <div class="flex flex-col gap-2">
             <div class="flex gap-2 items-center">
               <div class="text-lg">Config</div>
-              <ClipboardCopyButton text={() => JSON.stringify({ ...$config }, null, 2)} />
+              <ClipboardCopyButton
+                text={() => JSON.stringify({ ...$config }, null, 2)}
+              />
             </div>
             <pre class="text-xs bg-base-200 p-4 rounded-lg overflow-auto">
               {JSON.stringify({ ...$config }, null, 2)}
@@ -740,7 +861,9 @@ function DebugSettings() {
           <div class="flex flex-col gap-2">
             <div class="flex gap-2 items-center">
               <div class="text-lg">Anki Fields</div>
-              <ClipboardCopyButton text={() => JSON.stringify(initialAnkiFields, null, 2)} />
+              <ClipboardCopyButton
+                text={() => JSON.stringify(initialAnkiFields, null, 2)}
+              />
             </div>
 
             <Show when={$initialSide() === "front"}>
@@ -796,7 +919,9 @@ function $KikuFiles() {
     async () => {
       await new Promise((resolve) => setTimeout(resolve, 10000));
       const files = await AnkiConnect.getKikuFiles();
-      const missing = constants.IMPORTANT_FILES.filter((file) => !files.includes(file));
+      const missing = constants.IMPORTANT_FILES.filter(
+        (file) => !files.includes(file),
+      );
       return {
         files: JSON.stringify(files, null, 2),
         missing: missing.join(", "),
@@ -824,7 +949,9 @@ function $KikuFiles() {
                 </span>
               </div>
             </Show>
-            <pre class="text-xs bg-base-200 p-4 rounded-lg overflow-auto">{files}</pre>
+            <pre class="text-xs bg-base-200 p-4 rounded-lg overflow-auto">
+              {files}
+            </pre>
           </div>
         );
       }}

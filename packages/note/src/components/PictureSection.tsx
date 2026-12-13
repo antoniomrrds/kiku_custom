@@ -1,4 +1,11 @@
-import { createEffect, createMemo, createSignal, lazy, on, Show } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  lazy,
+  on,
+  Show,
+} from "solid-js";
 import { isServer } from "solid-js/web";
 import type { DatasetProp } from "#/src/lib/config";
 import { parseHtml } from "#/src/lib/dom";
@@ -7,9 +14,12 @@ import { useAnkiFieldContext } from "#/src/contexts/AnkiFieldsContext";
 import { useCardContext } from "#/src/contexts/CardContext";
 import { useFieldGroupContext } from "#/src/contexts/FieldGroupContext";
 import { usePictureModalTransition } from "#/src/hooks/transition";
+import { useConfigContext } from "#/src/contexts/ConfigContext";
 
 const Lazy = {
-  ArrowLeftIcon: lazy(async () => ({ default: (await import("#/src/lazy")).ArrowLeftIcon })),
+  ArrowLeftIcon: lazy(async () => ({
+    default: (await import("#/src/lazy")).ArrowLeftIcon,
+  })),
 };
 
 export function PictureSection() {
@@ -19,6 +29,13 @@ export function PictureSection() {
   const { $setPictureModal } = usePictureModalTransition();
   const [$clicked, $setClicked] = createSignal(false);
   const [$subIndex, $setSubIndex] = createSignal(0);
+  const [$config] = useConfigContext();
+
+  // Mostra a imagem se:
+  // 1. o usuário clicou para revelar
+  // OU
+  // 2. showPictureDirectlyOnFront está ativado
+  const isVisible = () => $clicked() || $config.showPictureDirectlyOnFront;
 
   const $pictures = createMemo(() => {
     if (isServer) return [];
@@ -39,13 +56,25 @@ export function PictureSection() {
   // NOTE: if the first data-group-id has no picture, the SSR output will still display the first picture from Picture field.
   // This is a bug but it still preferable than having a layout shift.
   const $dataSet1 = createMemo<DatasetProp>(() => ({
-    "data-has-picture": isServer ? "{{#Picture}}true{{/Picture}}" : $currentPicture() ? "true" : "",
+    "data-has-picture": isServer
+      ? "{{#Picture}}true{{/Picture}}"
+      : $currentPicture()
+        ? "true"
+        : "",
   }));
 
+  // Controla a visibilidade da imagem.
+  //
+  // Se showPictureDirectlyOnFront estiver ativado,
+  // a imagem aparece diretamente.
+  //
+  // Caso contrário:
+  // - no lado inicial, mantém o comportamento padrão;
+  // - no outro lado, fica escondida até clicar.
   const $opacity = createMemo(() => {
-    if ($clicked()) return 1;
-    if (!$clicked() && $isInitialSide()) return undefined;
-    if (!$clicked() && !$isInitialSide()) return 0;
+    if (isVisible()) return 1;
+    if ($isInitialSide()) return undefined;
+    return 0;
   });
 
   createEffect(
@@ -69,13 +98,21 @@ export function PictureSection() {
 
   const prev = (e: MouseEvent) => {
     e.stopPropagation();
-    $setSubIndex((prev) => (prev - 1 + $pictures().length) % $pictures().length);
+    $setSubIndex(
+      (prev) => (prev - 1 + $pictures().length) % $pictures().length,
+    );
   };
 
   return (
     <div
       class="picture-field-container tappable"
-      on:click={() => $setClicked((prev) => !prev)}
+      on:click={() => {
+        // Se showPictureDirectlyOnFront estiver ativado,
+        // não precisa clicar para revelar a imagem.
+        if (!$config.showPictureDirectlyOnFront) {
+          $setClicked((prev) => !prev);
+        }
+      }}
       on:touchend={(e) => e.stopPropagation()}
       {...$dataSet1()}
     >
