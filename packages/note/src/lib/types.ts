@@ -28,6 +28,7 @@ export type AnkiFields = {
   MiscInfo: string;
   Tags: string;
   CardID: string;
+  Deck: string;
 
   // === Variants (for furigana/kana helpers) ===
   "furigana:ExpressionFurigana": string;
@@ -133,6 +134,7 @@ export const ankiFieldsSkeleton: AnkiFields = {
   MiscInfo: "",
   Tags: "",
   CardID: "",
+  Deck: "",
   "furigana:ExpressionFurigana": "",
   "kana:ExpressionFurigana": "",
   "furigana:Sentence": "",
@@ -141,8 +143,19 @@ export const ankiFieldsSkeleton: AnkiFields = {
   "kana:SentenceFurigana": "",
 };
 
-export type PitchType = "heiban" | "atamadaka" | "nakadaka" | "odaka" | "kifuku";
-export const pitchTypes: PitchType[] = ["heiban", "atamadaka", "nakadaka", "odaka", "kifuku"];
+export type PitchType =
+  | "heiban"
+  | "atamadaka"
+  | "nakadaka"
+  | "odaka"
+  | "kifuku";
+export const pitchTypes: PitchType[] = [
+  "heiban",
+  "atamadaka",
+  "nakadaka",
+  "odaka",
+  "kifuku",
+];
 
 type AnkiResponse<T = unknown> = {
   success: boolean;

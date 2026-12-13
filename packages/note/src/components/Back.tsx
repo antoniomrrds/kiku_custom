@@ -1,13 +1,27 @@
-import { createEffect, createMemo, lazy, Match, on, onMount, Switch } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  lazy,
+  Match,
+  on,
+  onMount,
+  Switch,
+} from "solid-js";
 import { isServer } from "solid-js/web";
-import { CardStoreContextProvider, useCardContext } from "#/src/contexts/CardContext";
+import {
+  CardStoreContextProvider,
+  useCardContext,
+} from "#/src/contexts/CardContext";
 import type { DatasetProp } from "#/src/lib/config";
 import { isNsfw } from "#/src/lib/util";
 import { useLoadPlugin } from "#/src/hooks/plugin";
 import { useNavigationTransition } from "#/src/hooks/transition";
 import { FieldGroupPaginationSection } from "./FieldGroupPaginationSection";
 import { PictureSection } from "./PictureSection";
-import { AnkiFieldContextProvider, useAnkiFieldContext } from "#/src/contexts/AnkiFieldsContext";
+import {
+  AnkiFieldContextProvider,
+  useAnkiFieldContext,
+} from "#/src/contexts/AnkiFieldsContext";
 import { CtxContextProvider } from "#/src/contexts/CtxContext";
 import { FieldGroupContextProvider } from "#/src/contexts/FieldGroupContext";
 import { useGeneralContext } from "#/src/contexts/GeneralContext";
@@ -16,21 +30,51 @@ import { ExpressionSection } from "./ExpressionSection";
 
 // oxfmt-ignore
 const Lazy = {
-  Settings: lazy(async () => ({ default: (await import("#/src/lazy")).Settings })),
-  CardEnd: lazy(async () => ({ default: (await import("#/src/lazy")).CardEnd })),
-  HeaderMain: lazy(async () => ({ default: (await import("#/src/lazy")).HeaderMain })),
-  BackFooter: lazy(async () => ({ default: (await import("#/src/lazy")).BackFooter })),
-  AudioButtons: lazy(async () => ({ default: (await import("#/src/lazy")).AudioButtons })),
-  AudioElements: lazy(async () => ({ default: (await import("#/src/lazy")).AudioElements })),
-  PictureModal: lazy(async () => ({ default: (await import("#/src/lazy")).PictureModal })),
-  BackBody: lazy(async () => ({ default: (await import("#/src/lazy")).BackBody })),
-  Pitches: lazy(async () => ({ default: (await import("#/src/lazy")).Pitches })),
-  KanjiPage: lazy(async () => ({ default: (await import("#/src/lazy")).KanjiPage })),
-  UseAnkiDroid: lazy(async () => ({ default: (await import("#/src/lazy")).UseAnkiDroid })),
-  Expression: lazy(async () => ({ default: (await import("#/src/lazy")).Expression })),
-  AnkiMobileDebug: lazy(async () => ({ default: (await import("#/src/lazy")).AnkiMobileDebug })),
-  RelatedExpression: lazy(async () => ({ default: (await import("#/src/lazy")).RelatedExpression, })),
-  Frequency: lazy(async () => ({ default: (await import("#/src/lazy")).Frequency })),
+  Settings: lazy(async () => ({
+    default: (await import("#/src/lazy")).Settings,
+  })),
+  CardEnd: lazy(async () => ({
+    default: (await import("#/src/lazy")).CardEnd,
+  })),
+  HeaderMain: lazy(async () => ({
+    default: (await import("#/src/lazy")).HeaderMain,
+  })),
+  BackFooter: lazy(async () => ({
+    default: (await import("#/src/lazy")).BackFooter,
+  })),
+  AudioButtons: lazy(async () => ({
+    default: (await import("#/src/lazy")).AudioButtons,
+  })),
+  AudioElements: lazy(async () => ({
+    default: (await import("#/src/lazy")).AudioElements,
+  })),
+  PictureModal: lazy(async () => ({
+    default: (await import("#/src/lazy")).PictureModal,
+  })),
+  BackBody: lazy(async () => ({
+    default: (await import("#/src/lazy")).BackBody,
+  })),
+  Pitches: lazy(async () => ({
+    default: (await import("#/src/lazy")).Pitches,
+  })),
+  KanjiPage: lazy(async () => ({
+    default: (await import("#/src/lazy")).KanjiPage,
+  })),
+  UseAnkiDroid: lazy(async () => ({
+    default: (await import("#/src/lazy")).UseAnkiDroid,
+  })),
+  Expression: lazy(async () => ({
+    default: (await import("#/src/lazy")).Expression,
+  })),
+  AnkiMobileDebug: lazy(async () => ({
+    default: (await import("#/src/lazy")).AnkiMobileDebug,
+  })),
+  RelatedExpression: lazy(async () => ({
+    default: (await import("#/src/lazy")).RelatedExpression,
+  })),
+  Frequency: lazy(async () => ({
+    default: (await import("#/src/lazy")).Frequency,
+  })),
 };
 
 export function Back(props: { onExitNested?: () => void }) {
@@ -97,7 +141,10 @@ export function Back(props: { onExitNested?: () => void }) {
           </AnkiFieldContextProvider>
         </Match>
         <Match when={$card.page === "main"}>
+          <hr class="border-t border-primary" />
+
           {$card.ready && <Lazy.HeaderMain onExitNested={props.onExitNested} />}
+
           <div class="flex flex-col">
             <div class="flex justify-between gap-2 items-start mb-0.5 sm:mb-2">
               <div
@@ -109,7 +156,9 @@ export function Back(props: { onExitNested?: () => void }) {
               >
                 {$card.ready && <Lazy.RelatedExpression />}
               </div>
-              <div class="mt-1 min-w-20 flex justify-end">{$card.ready && <Lazy.Frequency />}</div>
+              <div class="mt-1 min-w-20 flex justify-end">
+                {$card.ready && <Lazy.Frequency />}
+              </div>
             </div>
             <div
               class="expression-picture-box"

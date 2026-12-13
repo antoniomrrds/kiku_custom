@@ -1,4 +1,12 @@
-import { createMemo, createSignal, lazy, Match, onMount, Show, Switch } from "solid-js";
+import {
+  createMemo,
+  createSignal,
+  lazy,
+  Match,
+  onMount,
+  Show,
+  Switch,
+} from "solid-js";
 import { isServer } from "solid-js/web";
 import { useCardContext } from "#/src/contexts/CardContext";
 import type { DatasetProp } from "#/src/lib/config";
@@ -12,16 +20,36 @@ import { ExpressionSection } from "./ExpressionSection";
 
 // oxfmt-ignore
 const Lazy = {
-  AudioButtons: lazy(async () => ({ default: (await import("#/src/lazy")).AudioButtons })),
-  AudioElements: lazy(async () => ({ default: (await import("#/src/lazy")).AudioElements })),
-  HeaderMain: lazy(async () => ({ default: (await import("#/src/lazy")).HeaderMain })),
-  FieldGroupPagination: lazy(async () => ({ default: (await import("#/src/lazy")).FieldGroupPagination, })),
-  UseAnkiDroid: lazy(async () => ({ default: (await import("#/src/lazy")).UseAnkiDroid })),
-  Sentence: lazy(async () => ({ default: (await import("#/src/lazy")).Sentence })),
-  RelatedExpression: lazy(async () => ({ default: (await import("#/src/lazy")).RelatedExpression, })),
-  Expression: lazy(async () => ({ default: (await import("#/src/lazy")).Expression })),
-  Settings: lazy(async () => ({ default: (await import("#/src/lazy")).Settings })),
-  CardEnd: lazy(async () => ({ default: (await import("#/src/lazy")).CardEnd })),
+  AudioButtons: lazy(async () => ({
+    default: (await import("#/src/lazy")).AudioButtons,
+  })),
+  AudioElements: lazy(async () => ({
+    default: (await import("#/src/lazy")).AudioElements,
+  })),
+  HeaderMain: lazy(async () => ({
+    default: (await import("#/src/lazy")).HeaderMain,
+  })),
+  FieldGroupPagination: lazy(async () => ({
+    default: (await import("#/src/lazy")).FieldGroupPagination,
+  })),
+  UseAnkiDroid: lazy(async () => ({
+    default: (await import("#/src/lazy")).UseAnkiDroid,
+  })),
+  Sentence: lazy(async () => ({
+    default: (await import("#/src/lazy")).Sentence,
+  })),
+  RelatedExpression: lazy(async () => ({
+    default: (await import("#/src/lazy")).RelatedExpression,
+  })),
+  Expression: lazy(async () => ({
+    default: (await import("#/src/lazy")).Expression,
+  })),
+  Settings: lazy(async () => ({
+    default: (await import("#/src/lazy")).Settings,
+  })),
+  CardEnd: lazy(async () => ({
+    default: (await import("#/src/lazy")).CardEnd,
+  })),
 };
 
 export function Front() {
@@ -63,7 +91,11 @@ export function Front() {
   });
 
   const $hintFieldDataset = createMemo<DatasetProp>(() => ({
-    "data-has-hint": isServer ? "{{#Hint}}true{{/Hint}}" : $ankiFields.Hint ? "true" : "",
+    "data-has-hint": isServer
+      ? "{{#Hint}}true{{/Hint}}"
+      : $ankiFields.Hint
+        ? "true"
+        : "",
   }));
 
   return (
@@ -75,6 +107,7 @@ export function Front() {
         </Match>
         <Match when={$card.page === "main"}>
           {$card.ready && <Lazy.HeaderMain />}
+          <hr class="border-t border-primary" />
           <div class="flex flex-col">
             <div class="flex justify-between gap-2 items-start mb-0.5 sm:mb-2">
               <div
@@ -115,7 +148,8 @@ export function Front() {
           <div
             class="flex flex-col gap-4 items-center text-center justify-center"
             classList={{
-              "transition-opacity duration-1000 opacity-0": $hideExpression() && $isInitialSide(),
+              "transition-opacity duration-1000 opacity-0":
+                $hideExpression() && $isInitialSide(),
             }}
           >
             {$card.ready && !$hidden() && <Lazy.Sentence />}

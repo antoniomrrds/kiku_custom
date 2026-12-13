@@ -1,5 +1,16 @@
-import { createMemo, createUniqueId, ErrorBoundary, Match, Show, Suspense, Switch } from "solid-js";
-import { useNavigationTransition, useThemeTransition } from "#/src/hooks/transition";
+import {
+  createMemo,
+  createUniqueId,
+  ErrorBoundary,
+  Match,
+  Show,
+  Suspense,
+  Switch,
+} from "solid-js";
+import {
+  useNavigationTransition,
+  useThemeTransition,
+} from "#/src/hooks/transition";
 import { capitalize } from "#/src/lib/text";
 import { useCardContext } from "#/src/contexts/CardContext";
 import { useConfigContext } from "#/src/contexts/ConfigContext";
@@ -8,12 +19,22 @@ import { HeaderLayout } from "./HeaderLayout";
 import { ArrowLeftIcon, BoltIcon, PaintbrushIcon } from "./Icons";
 import { MergeContextModal } from "./MergeContextModal";
 import { useRelatedNotes } from "#/src/hooks/notes";
+import { flagUrl, identifyDeck } from "#/src/lib/identifyDeck";
+import { useAnkiFieldContext } from "#/src/contexts/AnkiFieldsContext";
 
 export function HeaderMain(props: { onExitNested?: () => void }) {
   const { $initialSide, $$card, nested, isMergePreview } = useCardContext();
   const { $config, $isConfigOutOfSync } = useConfigContext();
-  const { initialDarkMode, $preStartupTime, $startupTime, isAnkiDroidNewStudyScreen } =
-    useGeneralContext();
+  const { $ankiFields } = useAnkiFieldContext();
+
+  const targetLanguage = createMemo(() => identifyDeck($ankiFields.Deck));
+
+  const {
+    initialDarkMode,
+    $preStartupTime,
+    $startupTime,
+    isAnkiDroidNewStudyScreen,
+  } = useGeneralContext();
   const { navigate } = useNavigationTransition();
   const { $changeThemeNext } = useThemeTransition();
 
@@ -22,7 +43,10 @@ export function HeaderMain(props: { onExitNested?: () => void }) {
       <div class="flex gap-1 sm:gap-2 items-center animate-fade-in-sm">
         <Switch>
           <Match when={nested}>
-            <button on:click={props.onExitNested} on:touchend={(e) => e.stopPropagation()}>
+            <button
+              on:click={props.onExitNested}
+              on:touchend={(e) => e.stopPropagation()}
+            >
               <ArrowLeftIcon class="size-5 cursor-pointer text-base-content-soft" />
             </button>
             <Show when={!isMergePreview}>
@@ -34,7 +58,9 @@ export function HeaderMain(props: { onExitNested?: () => void }) {
               <div class="flex items-center">
                 <button
                   on:click={() => {
-                    navigate("settings", "forward", () => navigate("main", "back"));
+                    navigate("settings", "forward", () =>
+                      navigate("main", "back"),
+                    );
                   }}
                   on:touchend={(e) => e.stopPropagation()}
                 >
@@ -54,7 +80,9 @@ export function HeaderMain(props: { onExitNested?: () => void }) {
               >
                 <PaintbrushIcon class="size-5 cursor-pointer text-base-content-soft"></PaintbrushIcon>
                 <span class="text-base-content-soft text-xs sm:text-sm">
-                  {capitalize(initialDarkMode ? $config.themeDark : $config.theme)}
+                  {capitalize(
+                    initialDarkMode ? $config.themeDark : $config.theme,
+                  )}
                 </span>
               </button>
             </Show>
@@ -70,13 +98,45 @@ export function HeaderMain(props: { onExitNested?: () => void }) {
       <div class="flex gap-1 sm:gap-2 items-center">
         <Show when={!isMergePreview}>
           <Switch>
-            <Match when={$$card.state === "pending" || $$card.state === "unresolved"}>
+            <Match
+              when={$$card.state === "pending" || $$card.state === "unresolved"}
+            >
               <span
                 class="loading loading-dots loading-xs text-base-content-faint animate-fade-in-sm"
                 classList={{
-                  "me-4": $initialSide() === "front" && isAnkiDroidNewStudyScreen,
+                  "me-4":
+                    $initialSide() === "front" && isAnkiDroidNewStudyScreen,
                 }}
               ></span>
+            </Match>
+            <Match
+              when={$$card.state === "ready" && $initialSide() === "front"}
+            >
+              <div class="flex items-center gap-2 animate-fade-in-sm">
+                <div class="flex items-center gap-1.5 rounded-full bg-primary border border-primary/20 px-2.5 py-1">
+                  <span class="text-xs font-semibold text-primary-content">
+                    {targetLanguage()?.kanji}
+                  </span>
+                </div>
+
+                <span class="text-base-content/30 text-xs">/</span>
+
+                <div class="flex items-center gap-1.5 rounded-full bg-secondary border border-secondary/20 px-2.5 py-1">
+                  <Show when={targetLanguage()?.flag}>
+                    {(flag) => (
+                      <img
+                        src={flagUrl(flag())}
+                        alt=""
+                        class="size-4 rounded-full object-cover"
+                        loading="lazy"
+                      />
+                    )}
+                  </Show>
+                  <span class="text-xs font-medium text-secondary-content">
+                    {capitalize(targetLanguage()?.language ?? "")}
+                  </span>
+                </div>
+              </div>
             </Match>
             <Match when={$$card.state === "errored"}>
               <div class="status status-error animate-ping"></div>
