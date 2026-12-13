@@ -1,7 +1,8 @@
 import { useAnkiFieldContext } from "#/src/contexts/AnkiFieldsContext";
 import { useCtxContext } from "#/src/contexts/CtxContext";
 import { useGeneralContext } from "#/src/contexts/GeneralContext";
-import { ErrorBoundary, Show } from "solid-js";
+import { identifyDeck, LANGUAGE, type Language } from "#/src/lib/identifyDeck";
+import { createMemo, ErrorBoundary, For, Show } from "solid-js";
 
 export function ExternalLinks() {
   const { $general } = useGeneralContext();
@@ -9,59 +10,191 @@ export function ExternalLinks() {
 
   return (
     <ErrorBoundary fallback={<DefaultExternalLinks />}>
-      <Show when={$general.plugin?.ExternalLinks} fallback={<DefaultExternalLinks />}>
+      <Show
+        when={$general.plugin?.ExternalLinks}
+        fallback={<DefaultExternalLinks />}
+      >
         {(get) => {
           const ExternalLinks = get();
-          return <ExternalLinks ctx={ctx} DefaultExternalLinks={DefaultExternalLinks} />;
+          return (
+            <ExternalLinks
+              ctx={ctx}
+              DefaultExternalLinks={DefaultExternalLinks}
+            />
+          );
         }}
       </Show>
     </ErrorBoundary>
   );
 }
 
+type LinkDef = {
+  name: string;
+  domain: string;
+  /** Idioma do link, ou "all" para aparecer sempre */
+  language: Language | "all";
+  /** Recebe a expressão já codificada com encodeURIComponent */
+  url: (q: string) => string;
+};
+
+const favicon = (domain: string) =>
+  `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+
+// Se quiser os seus ícones base64 (funcionam offline), cole aqui pelo nome do link
+const CUSTOM_ICONS: Record<string, string> = {
+  Nadeshiko: `data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAgICAgJCAkKCgkNDgwODRMREBARExwUFhQWFBwrGx8bGx8bKyYuJSMlLiZENS8vNUROQj5CTl9VVV93cXecnNEBCAgICAkICQoKCQ0ODA4NExEQEBETHBQWFBYUHCsbHxsbHxsrJi4lIyUuJkQ1Ly81RE5CPkJOX1VVX3dxd5yc0f/CABEIACAAIAMBIgACEQEDEQH/xAAwAAEAAgMBAAAAAAAAAAAAAAAHAwUBAgYEAQADAQEAAAAAAAAAAAAAAAAAAQIFBv/aAAwDAQACEAMQAAAA2mskXL7kq86px4cg0EUThdOK/Cv/xAAnEAACAQQBAgUFAAAAAAAAAAABAgMEBRESABQxBhAhQVETFSIyYv/aAAgBAQABPwDkFPPUyfTgiaR9S2q98L3PKikqqUxCeB4zIgdNhjKn38rFbxcLhHE8ReFfylAfQhedBbbMXrKWAplRG+XJUKT39eRpQXzpusjMjRxkqU2VHOBsTjt69lJ54mtVPbaxBA6COVcrFliyY9yTyphrWkp5qKvkpp4X2QhiFJ/vXBxwvaGsge410NZTLEVmqJipWTX9+eGXsc1ohktdKtPDIm7QKNGjJ+VHY8u3T/cak09U1REWykjEk4PsS3x5SwQzNE8sSu0edCwzrnvjPASpypIPyDg+X//EABwRAAIDAAMBAAAAAAAAAAAAAAEDAAIRBBJCof/aAAgBAgEBPwBSLMHbzsYg0BsDtfsTyCsYRojXltQDXMn/xAAiEQACAQQCAQUAAAAAAAAAAAABAgMABAUREjETITJBcYH/2gAIAQMBAT8AvspFaN4tcpSux1x/as8olw6wuhWUqT6e0/VZHEpeMJFfhJ8nsEVYYtbKWR1mZgw1rVf/2Q==`,
+  // JPDB: "data:image/png;base64,....",
+  // Jisho: "data:image/png;base64,....",
+  // Google: "data:image/x-icon;base64,....",
+};
+
+const LINKS: LinkDef[] = [
+  // Japonês
+  {
+    name: "JPDB",
+    domain: "jpdb.io",
+    language: LANGUAGE.JAPANESE,
+    url: (q) => `https://jpdb.io/search?q=${q}`,
+  },
+  {
+    name: "Jisho",
+    domain: "jisho.org",
+    language: LANGUAGE.JAPANESE,
+    url: (q) => `https://jisho.org/search/${q}`,
+  },
+  {
+    name: "Nadeshiko",
+    domain: "nadeshiko.co",
+    language: LANGUAGE.JAPANESE,
+    url: (q) => `https://nadeshiko.co/search/sentence?query=${q}`,
+  },
+  {
+    name: "Romaji Desu",
+    domain: "romajidesu.com",
+    language: LANGUAGE.JAPANESE,
+    url: (q) => `https://www.romajidesu.com/dictionary/meaning-of-${q}.html`,
+  },
+  {
+    name: "Google",
+    domain: "google.co.jp",
+    language: LANGUAGE.JAPANESE,
+    url: (q) => `https://www.google.co.jp/search?q=${q}`,
+  },
+
+  // Chinês
+  {
+    name: "MDBG",
+    domain: "mdbg.net",
+    language: LANGUAGE.CHINESE,
+    url: (q) =>
+      `https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=1&wdqb=${q}`,
+  },
+  {
+    name: "HanziDict",
+    domain: "hanzidict.app",
+    language: LANGUAGE.CHINESE,
+    url: (q) => `https://hanzidict.app/word/${q}`,
+  },
+  {
+    name: "Baidu Images",
+    domain: "image.baidu.com",
+    language: LANGUAGE.CHINESE,
+    url: (q) =>
+      `https://image.baidu.com/search/index?tn=baiduimage&fm=result&ie=utf-8&word=${q}`,
+  },
+  // Coreano
+  {
+    name: "Naver",
+    domain: "dict.naver.com",
+    language: LANGUAGE.KOREAN,
+    url: (q) => `https://korean.dict.naver.com/koendict/#/search?query=${q}`,
+  },
+  {
+    name: "Jaemy",
+    domain: "jaemy.net",
+    language: LANGUAGE.KOREAN,
+    url: (q) => `https://jaemy.net/search/word/${q}?hl=en`,
+  },
+
+  // Inglês
+  {
+    name: "Cambridge",
+    domain: "dictionary.cambridge.org",
+    language: LANGUAGE.ENGLISH,
+    url: (q) => `https://dictionary.cambridge.org/dictionary/english/${q}`,
+  },
+  {
+    name: "oxford",
+    domain: "www.oxfordlearnersdictionaries.com",
+    language: LANGUAGE.ENGLISH,
+    url: (q) =>
+      `https://www.oxfordlearnersdictionaries.com/us/definition/english/${q}`,
+  },
+  // Francês
+  {
+    name: "Larousse",
+    domain: "larousse.fr",
+    language: LANGUAGE.FRENCH,
+    url: (q) => `https://www.larousse.fr/dictionnaires/francais/${q}`,
+  },
+
+  // Sempre aparece
+  {
+    name: "Google Tradutor",
+    domain: "translate.google.com",
+    language: "all",
+    url: (q) =>
+      `https://translate.google.com/?sl=auto&tl=pt&text=${q}&op=translate`,
+  },
+];
+
 function DefaultExternalLinks() {
   const { $ankiFields } = useAnkiFieldContext();
+  const targetLanguage = createMemo(() => identifyDeck($ankiFields.Deck ?? ""));
+
+  const query = () => encodeURIComponent($ankiFields.Expression ?? "");
+
+  // Idioma não identificado (ou sem links para ele): mostra todos
+  const visible = () => {
+    const current = targetLanguage()?.language;
+    if (!current) return LINKS;
+    const filtered = LINKS.filter(
+      (l) => l.language === current || l.language === "all",
+    );
+    // Espanhol, alemão e italiano ainda não têm dicionário: só o tradutor aparece
+    return filtered;
+  };
 
   return (
-    <>
-      <a
-        href={(() => {
-          const url = new URL("https://jpdb.io/search");
-          url.searchParams.set("q", $ankiFields.Expression);
-          return url.toString();
-        })()}
-        target="_blank"
-        rel="noopener"
-      >
-        <img
-          class="size-5 object-contain rounded-xs"
-          src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAAXNSR0IB2cksfwAAAAlwSFlzAAALEwAACxMBAJqcGAAAAXRQTFRF//////39/6+v/2dn/7Oz//7+/9zc/x8f/wAA/yUl/+Li/9/f/yQk/yoq/+Tk/7u7/3h4/7+/+vr65+fn5eXl+/v77+/v5OTk8vLy9PT01tbWx8fH0NDQ6+vr4eHhZmZmWVlZZ2dn4+PjnZ2dV1dXWFhYqqqqzMzMc3NzUVFRS0tLTk5OZGRkqamp9vb23d3dVFRURUVFVVVV4ODgkpKSRERERkZGWlpaUFBQTU1NSEhIl5eXVlZWR0dHYmJitLS019fXysrKhoaGSkpKxMTEzc3Nfn5+g4ODfX19v7+/7Ozs2NjYUlJSnJyc3Nzc3t7ei4uL/v7+zs7OXFxc5ubm6urqnp6ecnJyjo6O/f39+Pj4wMDApqamU1NTZWVlgoKCdnZ2a2tr6enpioqKQkJCbW1t1dXVxcXFgYGBsrKyy8vLX19flpaW/Pz80dHR+fn5xsbGlZWV29vbSUlJwsLCm5ub8/Pzvr6+2tra9fX139/f7e3tX4KuCgAAAVZJREFUeJxjZCAAGOmngBEEfuNRwAZS8A2PAm7GP6yMn/AoYOViZHxPkSOFGBn/M71mEGNkYHwhCXLPYzQFciDBewzKjAhwCUWBPkjoLIMJI+Mn/v9MjH8ZWBivv0NRwMzC9h2o4C8nM0T/r3eSe7Aq4PksupuBQVL3w2+xc6+xKWAQPwsS9/z1mYNnG1YFXEdBfG/GV+/4z2JVILMZxPd7xPZHdiNWBfKM64H8oJvcsoxrsClg/aa5GsgPe/Bb7fol7N6UPmrDyHhK4qfaEuzhoHwWGFonRb4YMM7DqoBV9+I3K4aLHBqMs9CCmu3dr0dgb14PPWvyQnLLY9TIyjr/1/TVapAC6ykMDLlP1qNEt5Cz5Ke7X8TVJ8IUIAGwAu+HPP9+6whPYADGJoNNP6aColvqe3/4PF3OwFD64rLaKkwFZYxAr7WDWF4GDIytmArwATooAAA9VoEhkeDABAAAAABJRU5ErkJggg=="
-          alt="JPDB"
-        />
-      </a>
+    <div class="flex flex-wrap items-center gap-2">
+      <For each={visible()}>
+        {(link) => (
+          <a
+            href={link.url(query())}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={link.name}
+          >
+            <img
+              class="size-5 object-contain rounded-xs"
+              src={CUSTOM_ICONS[link.name] ?? favicon(link.domain)}
+              alt={link.name}
+              loading="lazy"
+            />
+          </a>
+        )}
+      </For>
 
-      <a href={`https://jisho.org/search/${$ankiFields.Expression}`} target="_blank" rel="noopener">
-        <img
-          class="size-5 object-contain rounded-xs"
-          src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAAXNSR0IB2cksfwAAAAlwSFlzAAALEwAACxMBAJqcGAAAAFpQTFRFVtkm////+f73vPCpXdovWtort++j+P32u++osu2c9Pvx6vjl9Pvy9Pry2u/S5vTh4vLcSLYgR7Qfa79M6/bmc8JWR7QgU9Alf8pjfspiUs4kVc0pVM0nVtgmNSyDBQAAAH5JREFUeJxjZCAAGEcVwBXAFTEyMv5hYGVk/AUT+I+mgIGB/QcD5w8EF1MB5zcG7m/4FACFeL4SUMD7ZVQBDgV8MD7jJ7AC/n8wgU8QBYJwBYyMbxj42Rh/wwTeo6cHccYXDJKMz5CF0BKM9FMGmScMeBTIPgYhPAowwWBQAADBWTUhzGucIAAAAABJRU5ErkJggg=="
-          alt="Jisho"
-        />
-      </a>
+      {/* Google Imagens */}
       <a
-        href={(() => {
-          const url = new URL("https://www.google.co.jp/search");
-          url.searchParams.set("q", $ankiFields.Expression);
-          return url.toString();
-        })()}
+        href={`https://www.google.com/search?q=${query()}&tbm=isch`}
         target="_blank"
-        rel="noopener"
+        rel="noopener noreferrer"
+        title="Google Imagens"
+        class="text-base leading-none"
       >
-        <img
-          class="size-5 object-contain rounded-xs"
-          src="data:image/x-icon;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAE3ElEQVRYhc2XW2xUVRSGv30uU9rTMhUaCuVixQSMpLYmPIhYwAcTIyKFROI1KQmkxBgj8UEf5MEYiSYmPvhAfCASY02MUaFEHjSRQYtGNDAqIhKxQJVeodPLMJ2Zc/by4cz91tZ4+5Od2Wf2Xuv/z9lrr722EhFmiTagA9gEbCwz5wQQAg4D4Vl5FZGZWqeIhGXuCKdsK/qvNNgsIqG/QFyIUMrXnAR0iEjkbyBPI5LyWcSlpDgGOoG3S67XV71wshd+CMPwEAiAAShoXIy0tsL6dtS6u8qt+E7gUO4fhQI6gI+LzM6ehjf2w9AQJC1QgCi/KRMwQZmIYSLKRBYvwXj2KVTLmlIituEHaZGAZvzIDeZN/+BVOPwhTAX850QgS44CZWWaoBDTRgzbd77lfoxdTxYKGMffUZfA/35pHCoif+8F+Pxdvx/wSr1NPpSR/3z2HERvFM4KkrMMaYtOCvf2p8/A5W5ouAHz4+AkoDoJpguGB6QEpT6GAKJUVsstKzBe2QdOTSmpG1OcmSUIA62Z4eEeCD0BV+pgnoahOhhwwBCwVsL23bCuHZxaf340Cl9/g+5+H0YjcOvKSuRpfA+0KRFpA87kDX2xCgYHIWpDNOALmLLhju2w4/kscSGiUeTIMdTWzTORp3GnhR/5WYwdhUA/NBhQKzDtQZUHddvhkZcru3Mc1GMPz4Y4jQ4LP7dnETkK8wywACVgu2DUwQOvzcXxbLHJojD4pnuz/WoBF1j2KATyN0ga310p41pAkc0xCqEpqFhcr3JnbbSK7OJ9oAyUpcAEAsDSLWVfYXd3OQGFGVaxpx262vP/Ldi4KelCZk+LoWDeirICykKpbEs/l0CRABGd7aeMhNLGcxJTxk/xFxAN4uJpl6R4TIuLG79U0b+gEbxU06TSUqpVRlEMEGhGJy4zJRpLmVzXHtWRIzTUbSjpoOueNInK++35EQbGZ+THwi+jMjtB17bjXesDDKLaT7f9I+9Q37QPy6wvcrCnXeWQ+5ichu5v08IkM7725iLzEwZ+DZeB1G9lVAv9nseg1vziac7EJ/nk1z0zv04KB89EGXVjRO0pkkYCVyVJGgnWFsdyyCDnbAaw6zsYtldwUQtXtTCshUEx+HL0Mw5e2MuUO1mR/MBPf7A//DvjNcNMVI8QC0zhGR4PtZQM5MMlD6OJiRDHz91LRBTjYtAnDtd1DWPikAi0squ5i/sa1hO0nIynnoGLvHn+Ar0DMQKx5VhuNbZbg5MIYno2x3fXsTSYJyJzGEGJMizUt5fjVw8wLjaXJciEOEyKw5DXSJwASapI6lpqzflEkh6SDEJ8CYiJii3HdB0CroMdX0BXy0Je2lAUPzuBQ7kVUYiCtNx9oYuPhnoYkIV4YjGmb2JSGnBReFKFxsbVVSgE8Rz09BJQGuJNWLEmPMOlrXYZJ7fdXkh+gtQZlJsHOvHLpQweX/UWmxp3ABCXQHZAzEzXUG6mr6yJTN+1x3lw+SKObV5dSD6e4vJtZlOUnoqc5rmfX+e32AQxCSIYCCag0NryT01dhXjVSHIBtbKUF29bx9OrVxW6ggpFaRqdlCnLj42c4uhImN6x8/RPXwMUIgYKYb5Zz93BNrY0ruHBRS0E7apSLorK8v/8YvK/vZr9a5fTUjFQDv/I9fxPxUx0d1WRkbMAAAAASUVORK5CYII="
-          alt="Google"
-        />
+        🖼️
       </a>
-    </>
+    </div>
   );
 }
