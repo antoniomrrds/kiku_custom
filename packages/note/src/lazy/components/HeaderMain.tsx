@@ -2,6 +2,7 @@ import {
   createMemo,
   createUniqueId,
   ErrorBoundary,
+  lazy,
   Match,
   Show,
   Suspense,
@@ -17,24 +18,31 @@ import { useConfigContext } from "#/src/contexts/ConfigContext";
 import { useGeneralContext } from "#/src/contexts/GeneralContext";
 import { HeaderLayout } from "./HeaderLayout";
 import { ArrowLeftIcon, BoltIcon, PaintbrushIcon } from "./Icons";
-import { MergeContextModal } from "./MergeContextModal";
-import { useRelatedNotes } from "#/src/hooks/notes";
-import { flagUrl, identifyDeck } from "#/src/lib/identifyDeck";
+import { identifyDeck, LANGUAGE } from "#/src/lib/identifyDeck";
 import { useAnkiFieldContext } from "#/src/contexts/AnkiFieldsContext";
+import { LanguageKanji } from "#/src/lazy/components/LanguageKanji";
+import { LanguageBadge } from "#/src/lazy/components/LanguageBadge";
+
+// oxfmt-ignore
+const LazyFrequency = lazy(() =>
+  import("#/src/lazy/components/Frequency").then((module) => ({
+    default: module.Frequency,
+  })),
+);
 
 export function HeaderMain(props: { onExitNested?: () => void }) {
-  const { $initialSide, $$card, nested, isMergePreview } = useCardContext();
+  const { $initialSide, nested, isMergePreview, $card } = useCardContext();
   const { $config, $isConfigOutOfSync } = useConfigContext();
   const { $ankiFields } = useAnkiFieldContext();
 
   const targetLanguage = createMemo(() => identifyDeck($ankiFields.Deck));
 
-  const {
-    initialDarkMode,
-    $preStartupTime,
-    $startupTime,
-    isAnkiDroidNewStudyScreen,
-  } = useGeneralContext();
+  const isJapanese = createMemo(
+    () => targetLanguage()?.language === LANGUAGE.JAPANESE,
+  );
+
+  const { initialDarkMode, $preStartupTime, $startupTime } =
+    useGeneralContext();
 
   const { navigate } = useNavigationTransition();
   const { $changeThemeNext } = useThemeTransition();
@@ -50,10 +58,6 @@ export function HeaderMain(props: { onExitNested?: () => void }) {
             >
               <ArrowLeftIcon class="size-5 cursor-pointer text-base-content-soft" />
             </button>
-
-            <Show when={!isMergePreview}>
-              <MergeContextModal />
-            </Show>
           </Match>
 
           <Match when={!nested}>
@@ -103,236 +107,26 @@ export function HeaderMain(props: { onExitNested?: () => void }) {
 
       <div class="flex gap-1 sm:gap-2 items-center">
         <Show when={!isMergePreview}>
-          {/* Idioma: aparece imediatamente, sem esperar o card ficar ready */}
           <Show when={$initialSide() === "front"}>
             <div class="flex items-center gap-2">
-              <div class="flex items-center gap-1.5 rounded-full bg-primary border border-primary/20 px-2.5 py-1">
-                <span class="text-xs font-semibold text-primary-content">
-                  {targetLanguage()?.kanji}
-                </span>
-              </div>
+              <LanguageKanji kanji={targetLanguage()?.kanji} />
 
               <span class="text-base-content/30 text-xs">/</span>
 
-              <div class="flex items-center gap-1.5 rounded-full bg-secondary border border-secondary/20 px-2.5 py-1">
-                <Show when={targetLanguage()?.flag}>
-                  {(flag) => (
-                    <img
-                      src={flagUrl(flag())}
-                      alt=""
-                      class="size-4 rounded-full object-cover"
-                      loading="lazy"
-                    />
-                  )}
-                </Show>
-
-                <span class="text-xs font-medium text-secondary-content">
-                  {capitalize(targetLanguage()?.language ?? "")}
-                </span>
-              </div>
+              <LanguageBadge
+                flag={targetLanguage()?.flag}
+                language={targetLanguage()?.language}
+              />
             </div>
           </Show>
-          <Show when={$config.relatedExpressionEnable}>
-            {/* Estados de carregamento e erro */}
-            <Switch>
-              <Match
-                when={
-                  $$card.state === "pending" || $$card.state === "unresolved"
-                }
-              >
-                <Show
-                  when={$initialSide() === "front" && isAnkiDroidNewStudyScreen}
-                >
-                  <span class="me-4" />
-                </Show>
 
-                <span class="loading loading-dots loading-xs text-base-content-faint animate-fade-in-sm" />
-              </Match>
-
-              <Match when={$$card.state === "errored"}>
-                <div class="status status-error animate-ping" />
-              </Match>
-
-              <Match
-                when={$$card.state === "ready" && $initialSide() === "back"}
-              >
-                <div class="text-base-content-soft cursor-pointer animate-fade-in-sm">
-                  <KanjiPageIndicator />
-                </div>
-              </Match>
-            </Switch>
+          <Show when={isJapanese() && $initialSide() === "back"}>
+            <div class="flex justify-end mb-0.5 sm:mb-2">
+              {$card.ready && <LazyFrequency />}
+            </div>
           </Show>
         </Show>
       </div>
     </HeaderLayout>
-  );
-}
-
-function KanjiPageIndicator() {
-  return (
-    <ErrorBoundary fallback={null}>
-      <Suspense fallback={null}>
-        <$KanjiPageIndicator />
-      </Suspense>
-    </ErrorBoundary>
-  );
-}
-
-function $KanjiPageIndicator() {
-  const { $card, $setCard, $$card } = useCardContext();
-  const { navigate } = useNavigationTransition();
-
-  const { $$relatedNotes } = useRelatedNotes();
-
-  const $$length = createMemo(
-    () =>
-      ($$card()?.noteList.length ?? 0) +
-      (($$card()?.sameReading.length ?? 0) ? 1 : 0) +
-      (($$card()?.sameExpression.length ?? 0) ? 1 : 0) +
-      ($$relatedNotes().length ? 1 : 0),
-  );
-
-  const onClick = ({
-    initialTab,
-    kanji,
-  }: {
-    initialTab: (typeof $card)["initialTab"];
-    kanji?: string;
-  }) => {
-    const isKanjiResult = ($$card()?.noteList.length ?? 0) > 0;
-    const isSameReadingResult = ($$card()?.sameReading.length ?? 0) > 0;
-    const isSameExpressionResult = ($$card()?.sameExpression.length ?? 0) > 0;
-    const isRelatedResult = $$relatedNotes().length > 0;
-
-    const canOpen =
-      (initialTab === "kanji" && isKanjiResult) ||
-      (initialTab === "reading" && isSameReadingResult) ||
-      (initialTab === "same" && isSameExpressionResult) ||
-      (initialTab === "related" && isRelatedResult);
-
-    if (!canOpen) return;
-
-    $setCard("initialTab", initialTab);
-    $setCard("initialFocus", { kanji, noteId: undefined });
-    $setCard("uniqueId", createUniqueId());
-    navigate("kanji", "forward", () => navigate("main", "back"));
-  };
-
-  function $KanjiIndicator() {
-    return ($$card()?.noteList ?? []).map(([kanji, data]) => (
-      <button
-        class="flex gap-px sm:gap-0.5 items-start hover:text-base-content transition-colors cursor-pointer"
-        on:click={() => onClick({ initialTab: "kanji", kanji })}
-        on:touchend={(e) => e.stopPropagation()}
-      >
-        <span>{kanji}</span>
-        <span
-          class="bg-base-content/5 leading-none text-xs sm:text-sm rounded-xs"
-          classList={{
-            "p-px": $$length() <= 4,
-            "p-0": $$length() > 4,
-          }}
-        >
-          {data.length}
-        </span>
-      </button>
-    ));
-  }
-
-  function $SameReadingIndicator() {
-    return (
-      <button
-        class="flex gap-px sm:gap-0.5 items-start hover:text-base-content transition-colors cursor-pointer"
-        on:click={() => onClick({ initialTab: "reading" })}
-        on:touchend={(e) => e.stopPropagation()}
-      >
-        <span>読</span>
-        <span
-          class="bg-base-content/5 leading-none text-xs sm:text-sm rounded-xs"
-          classList={{
-            "p-px": $$length() <= 4,
-            "p-0": $$length() > 4,
-          }}
-        >
-          {$$card()?.sameReading.length ?? 0}
-        </span>
-      </button>
-    );
-  }
-
-  function $SameExpressionIndicator() {
-    return (
-      <button
-        class="flex gap-px sm:gap-0.5 items-start hover:text-base-content transition-colors cursor-pointer"
-        on:click={() => onClick({ initialTab: "same" })}
-        on:touchend={(e) => e.stopPropagation()}
-      >
-        <span>同</span>
-        <span
-          class="bg-base-content/5 leading-none text-xs sm:text-sm rounded-xs"
-          classList={{
-            "p-px": $$length() <= 4,
-            "p-0": $$length() > 4,
-          }}
-        >
-          {$$card()?.sameExpression.length ?? 0}
-        </span>
-      </button>
-    );
-  }
-
-  function $RelatedExpressionIndicator() {
-    return (
-      <button
-        class="flex gap-px sm:gap-0.5 items-start hover:text-base-content transition-colors cursor-pointer"
-        on:click={() => onClick({ initialTab: "related" })}
-        on:touchend={(e) => e.stopPropagation()}
-      >
-        <span>関</span>
-        <span
-          class="bg-base-content/5 leading-none text-xs sm:text-sm rounded-xs"
-          classList={{
-            "p-px": $$length() <= 4,
-            "p-0": $$length() > 4,
-          }}
-        >
-          {$$relatedNotes().length}
-        </span>
-      </button>
-    );
-  }
-
-  return (
-    <div
-      class="flex sm:gap-2 items-center flex-wrap"
-      classList={{
-        "gap-1": $$length() <= 4,
-        "gap-0": $$length() > 4,
-      }}
-    >
-      <$KanjiIndicator />
-
-      <Show
-        when={
-          ($$card()?.sameReading.length ?? 0) ||
-          ($$card()?.sameExpression.length ?? 0) ||
-          $$relatedNotes().length
-        }
-      >
-        <span>•</span>
-      </Show>
-
-      <Show when={($$card()?.sameReading.length ?? 0) > 0}>
-        <$SameReadingIndicator />
-      </Show>
-
-      <Show when={($$card()?.sameExpression.length ?? 0) > 0}>
-        <$SameExpressionIndicator />
-      </Show>
-
-      <Show when={$$relatedNotes().length}>
-        <$RelatedExpressionIndicator />
-      </Show>
-    </div>
   );
 }

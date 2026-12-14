@@ -10,15 +10,13 @@ import type { JSX } from "solid-js/jsx-runtime";
 import { createStore, type SetStoreFunction, type Store } from "solid-js/store";
 import { createCompatPair } from "#/src/lib/context-compat";
 import { type AnkiFields, ankiFieldsSkeleton } from "#/src/lib/types";
-import type { KanjiPageContextStore } from "#/src/lazy/contexts/KanjiPageContext";
 import { useGeneralContext } from "./GeneralContext";
-import { useCardQuery, type $$Card } from "#/src/hooks/query";
 
 export type CardStore = {
   side: "front" | "back";
   page: "main" | "settings" | "kanji" | "nested";
   ready: boolean;
-  //TODO: remove
+  // TODO: remove
   isNsfw: boolean;
   uniqueId: string;
   expressionAudioRef?: HTMLDivElement;
@@ -42,8 +40,6 @@ type CardContextValue = {
   $setCard: SetStoreFunction<CardStore>;
   $initialSide: Accessor<CardStore["side"]>;
   $isInitialSide: Accessor<boolean>;
-  $$card: $$Card;
-  onKanjiPageMount: Set<(ctx: { $setKanjiPage: SetStoreFunction<KanjiPageContextStore> }) => void>;
   nested: boolean;
   isMergePreview: boolean;
 };
@@ -83,15 +79,16 @@ export function CardStoreContextProvider(props: {
 
   const $initialSide = createMemo(() => props.initialSide);
   const $isInitialSide = createMemo(() => $initialSide() === $card.side);
+
   const nested = props.nested ?? false;
   const isMergePreview = props.isMergePreview ?? false;
-  const onKanjiPageMount: CardContextValue["onKanjiPageMount"] = new Set();
-  const { $$card } = useCardQuery({ $card, $initialSide });
 
   createEffect(() => {
     const root = $general.root;
     const side = $card.side;
+
     if (!root) return;
+
     root.dataset.side = side;
   });
 
@@ -100,10 +97,8 @@ export function CardStoreContextProvider(props: {
       value={{
         $card,
         $setCard,
-        onKanjiPageMount,
         $initialSide,
         $isInitialSide,
-        $$card,
         nested,
         isMergePreview,
       }}
@@ -115,10 +110,17 @@ export function CardStoreContextProvider(props: {
 
 export function useCardContext() {
   const cardStore = useContext(CardStoreContext);
-  if (!cardStore) throw new Error("Missing CardStoreContext");
-  return Object.assign(createCompatPair("$card", "$setCard", cardStore.$card, cardStore.$setCard), {
-    ...cardStore,
-  });
+
+  if (!cardStore) {
+    throw new Error("Missing CardStoreContext");
+  }
+
+  return Object.assign(
+    createCompatPair("$card", "$setCard", cardStore.$card, cardStore.$setCard),
+    {
+      ...cardStore,
+    },
+  );
 }
 
 export type UseCardContext = typeof useCardContext;

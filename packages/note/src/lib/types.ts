@@ -1,4 +1,3 @@
-import type { WorkerApi } from "#/src/worker/client";
 import type { Logger } from "./logger";
 
 export type AnkiFields = {
@@ -267,6 +266,5 @@ declare global {
 }
 
 export type CacheStore = {
-  workerApi?: WorkerApi;
   kanjiInfo?: Map<string, KanjiInfo | undefined>;
 };

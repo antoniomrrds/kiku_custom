@@ -17,7 +17,6 @@ import { useAnkiFieldContext } from "#/src/contexts/AnkiFieldsContext";
 import { useConfigContext } from "#/src/contexts/ConfigContext";
 import { useGeneralContext } from "#/src/contexts/GeneralContext";
 import { ExpressionSection } from "./ExpressionSection";
-import { identifyDeck, LANGUAGE } from "#/src/lib/identifyDeck";
 
 // oxfmt-ignore
 const Lazy = {
@@ -39,9 +38,6 @@ const Lazy = {
   Sentence: lazy(async () => ({
     default: (await import("#/src/lazy")).Sentence,
   })),
-  RelatedExpression: lazy(async () => ({
-    default: (await import("#/src/lazy")).RelatedExpression,
-  })),
   Expression: lazy(async () => ({
     default: (await import("#/src/lazy")).Expression,
   })),
@@ -55,17 +51,19 @@ const Lazy = {
 
 export function Front() {
   const { $card, $setCard, $isInitialSide, nested } = useCardContext();
-  const { $ankiFields, $isInitialAnkiFields } = useAnkiFieldContext();
+  const { $ankiFields } = useAnkiFieldContext();
+
   const [$clicked, $setClicked] = createSignal(false);
   const [$hideExpression, $setHideExpression] = createSignal(false);
-  const targetLanguage = createMemo(() => identifyDeck($ankiFields.Deck));
 
   const { $config } = useConfigContext();
   const { logger } = useGeneralContext();
   const loadPlugin = useLoadPlugin();
+
   const $hidden = createMemo(() => {
     if (isServer) return true;
     if (!$isInitialSide()) return false;
+
     if (
       $ankiFields.IsSentenceCard ||
       $ankiFields.IsWordAndSentenceCard ||
@@ -73,9 +71,11 @@ export function Front() {
     ) {
       return false;
     }
+
     if ($ankiFields.IsClickCard && $clicked()) {
       return false;
     }
+
     return true;
   });
 
@@ -104,39 +104,23 @@ export function Front() {
   return (
     <>
       {$card.ready && !nested && <Lazy.UseAnkiDroid />}
+
       <Switch>
         <Match when={$card.page === "settings" && $card.ready}>
           <Lazy.Settings />
         </Match>
+
         <Match when={$card.page === "main"}>
           {$card.ready && <Lazy.HeaderMain />}
-          <hr class="border-t border-primary" />
-          <div class="flex flex-col">
-            <Show
-              when={
-                $config.relatedExpressionEnable &&
-                targetLanguage()?.language === LANGUAGE.JAPANESE
-              }
-            >
-              <div class="flex justify-between gap-2 items-start mb-0.5 sm:mb-2">
-                <div
-                  class="text-xl sm:text-2xl min-h-lh hover:h-auto overflow-hidden transition-[height] [interpolate-size:allow-keywords] w-full"
-                  classList={{
-                    "h-lh": $isInitialAnkiFields(),
-                    "h-auto": !$isInitialAnkiFields(),
-                  }}
-                >
-                  <Show when={$card.ready}>
-                    <Lazy.RelatedExpression />
-                  </Show>
-                </div>
-              </div>
-            </Show>
 
+          <hr class="border-t border-primary" />
+
+          <div class="flex flex-col">
             <div
               class="expression-picture-box tappable"
               on:click={() => {
                 if (!$isInitialSide()) return;
+
                 $setClicked((prev) => !prev);
                 $setHideExpression(false);
               }}
@@ -144,6 +128,7 @@ export function Front() {
             >
               <div class="expression-audio-box">
                 <ExpressionSection hideExpression={$hideExpression()} />
+
                 <Show when={!$isInitialSide()}>
                   <div class="hidden sm:block sm:h-8 sm:mt-2">
                     {$card.ready && (
@@ -154,10 +139,13 @@ export function Front() {
                   </div>
                 </Show>
               </div>
+
               <PictureSection />
             </div>
+
             {$card.ready && !$hidden() && <FieldGroupPaginationSection />}
           </div>
+
           <div
             class="flex flex-col gap-4 items-center text-center justify-center"
             classList={{
@@ -167,14 +155,16 @@ export function Front() {
           >
             {$card.ready && !$hidden() && <Lazy.Sentence />}
           </div>
+
           {$card.ready && $ankiFields.IsAudioCard && $isInitialSide() && (
             <div class="flex gap-2 justify-center animate-fade-in-sm">
               <Lazy.AudioButtons position={1} />
             </div>
           )}
+
           {$isInitialSide() && (
             <div
-              class={`gap-2 items-center justify-center text-center border-t hint text-base-content-calm hint-field border-base-200 p-2`}
+              class="gap-2 items-center justify-center text-center border-t hint text-base-content-calm hint-field border-base-200 p-2"
               {...$hintFieldDataset()}
             >
               <div innerHTML={isServer ? undefined : $ankiFields.Hint}>
@@ -182,14 +172,17 @@ export function Front() {
               </div>
             </div>
           )}
+
           {$card.ready && (
             <Show when={!$isInitialSide()}>
               <Lazy.AudioButtons position={2} />
             </Show>
           )}
+
           {$card.ready && <Lazy.CardEnd />}
         </Match>
       </Switch>
+
       {$card.ready && <Lazy.AudioElements />}
     </>
   );

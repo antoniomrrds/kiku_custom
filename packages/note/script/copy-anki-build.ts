@@ -14,7 +14,6 @@ class Script {
       [paths["@/dist/_kiku_lazy.js"], paths["@/.anki-build/_kiku_lazy.js"]],
       [paths["@/dist/_kiku_libs.js"], paths["@/.anki-build/_kiku_libs.js"]],
       [paths["@/dist/_kiku_shared.js"], paths["@/.anki-build/_kiku_shared.js"]],
-      [paths["@/dist/_kiku_worker.js"], paths["@/.anki-build/_kiku_worker.js"]],
       [paths["@/dist/_kiku.css"], paths["@/.anki-build/_kiku.css"]],
     ] as const;
 
@@ -45,7 +44,6 @@ class Script {
       "_kiku_lazy.js",
       "_kiku_libs.js",
       "_kiku_shared.js",
-      "_kiku_worker.js",
       "_kiku_plugin.js",
       "_kiku_plugin.css",
     ];
@@ -54,19 +52,13 @@ class Script {
     await this.copyFiles(FILES, paths["@/.anki-build/"]);
   }
 
-  async copyDatabases() {
-    const DBS = ["_kiku_db_main.tar", "_kiku_db_main_manifest.json"];
-
-    console.log("\n📁 Copying DATABASES...");
-    await this.copyFiles(DBS, paths["@/.db/"]);
-  }
-
   async run() {
-    console.log(`🔍 Checking Anki collection at: ${env.ANKI_COLLECTION_MEDIA_PATH}`);
+    console.log(
+      `🔍 Checking Anki collection at: ${env.ANKI_COLLECTION_MEDIA_PATH}`,
+    );
     await this.ensureAnkiDir();
     await this.copyAssetsFromDistToAnkiBuild();
     await this.copyAnkiBuild();
-    await this.copyDatabases();
     console.log("\n🎉 Done!");
   }
 }

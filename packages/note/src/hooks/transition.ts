@@ -5,7 +5,10 @@ import { useGeneralContext } from "#/src/contexts/GeneralContext";
 import { daisyUIThemes, type DaisyUITheme } from "#/src/lib/theme";
 
 export function useViewTransition() {
-  function startViewTransition(callback: () => void, opts: { beforeCallback?: () => void } = {}) {
+  function startViewTransition(
+    callback: () => void,
+    opts: { beforeCallback?: () => void } = {},
+  ) {
     if (document.startViewTransition) {
       opts.beforeCallback?.();
       return document.startViewTransition(callback);
@@ -62,11 +65,10 @@ export function useThemeTransition() {
   const { isAnkiDesktop, initialDarkMode } = useGeneralContext();
   const { $config, $setConfig } = useConfigContext();
   const startViewTransition = useViewTransition();
-  const { $$card } = useCardContext();
 
   function $changeTheme(theme: DaisyUITheme, mode: "light" | "dark") {
     const key = mode === "dark" ? "themeDark" : "theme";
-    if ($$card.loading || isAnkiDesktop) {
+    if (isAnkiDesktop) {
       $setConfig(key, theme);
     } else {
       startViewTransition(() => $setConfig(key, theme), {

@@ -1,6 +1,5 @@
 import {
   createContext,
-  createResource,
   createSignal,
   useContext,
   type Accessor,
@@ -11,10 +10,8 @@ import { createStore, type SetStoreFunction, type Store } from "solid-js/store";
 import type { RootDataset } from "#/src/lib/config";
 import { createCompatPair } from "#/src/lib/context-compat";
 import type { Logger } from "#/src/lib/logger";
-import type { AnkiDroidAPI, AnkiNote, KikuNotesManifest } from "#/src/lib/types";
+import type { AnkiDroidAPI } from "#/src/lib/types";
 import type { KikuPlugin } from "#/plugins/plugin-types";
-import type { WorkerApi } from "#/src/worker/client";
-import type { KanjiPageContextValue } from "#/src/lazy/contexts/KanjiPageContext";
 import { useAnkiConnectConnection } from "#/src/hooks/connection";
 
 type GeneralStore = {
@@ -47,12 +44,8 @@ type GeneralContextValue = {
   isAnkiDroidOldStudyScreen: boolean;
   isAnkiDroidNewStudyScreen: boolean;
   initialDarkMode: boolean;
-  kanjiPageCache: Map<string, KanjiPageContextValue>;
-  kanjiInfoNotesCache: Map<string, [string, AnkiNote[]][]>;
   $$ankiConnect: Resource<boolean>;
   $checkAnkiConnect: (opt?: { onFail?: () => void }) => Promise<void>;
-  $$notesManifest: Resource<KikuNotesManifest | undefined>;
-  workerApi: PromiseWithResolvers<WorkerApi>;
   styleTags: HTMLStyleElement[];
   ankiDroidAPI: AnkiDroidAPI | undefined;
   logger: Logger;
@@ -82,18 +75,30 @@ export function GeneralContextProvider(props: {
   isAnkiDroid: boolean;
 }) {
   let timeout: ReturnType<typeof setTimeout>;
+
   const success = (message: string) => {
     if (timeout) clearTimeout(timeout);
+
     $setGeneral("toast", { message, type: "success" });
+
     timeout = setTimeout(() => {
-      $setGeneral("toast", { message: undefined, type: "success" });
+      $setGeneral("toast", {
+        message: undefined,
+        type: "success",
+      });
     }, 3000);
   };
+
   const error = (message: string) => {
     if (timeout) clearTimeout(timeout);
+
     $setGeneral("toast", { message, type: "error" });
+
     timeout = setTimeout(() => {
-      $setGeneral("toast", { message: undefined, type: "error" });
+      $setGeneral("toast", {
+        message: undefined,
+        type: "error",
+      });
     }, 3000);
   };
 
@@ -103,21 +108,17 @@ export function GeneralContextProvider(props: {
     host: props.host,
     layoutRef: undefined,
     contentRef: undefined,
-    toast: { success, error, message: undefined, type: "success" },
+    toast: {
+      success,
+      error,
+      message: undefined,
+      type: "success",
+    },
   });
 
-  const workerApi = Promise.withResolvers<WorkerApi>();
-  const kanjiPageCache = new Map<string, KanjiPageContextValue>();
-  const kanjiInfoNotesCache = new Map<string, [string, AnkiNote[]][]>();
-  const [$$notesManifest] = createResource(
-    () => workerApi,
-    async (workerApiContainer) => {
-      const worker = await workerApiContainer.promise;
-      return worker.notesManifest();
-    },
-  );
+  const [$enableAnkiConnectConnection, $setEnableAnkiConnectConnection] =
+    createSignal(false);
 
-  const [$enableAnkiConnectConnection, $setEnableAnkiConnectConnection] = createSignal(false);
   const ankiConnectOnFail = new Set<() => void>();
 
   const { $$ankiConnect, refetch } = useAnkiConnectConnection({
@@ -126,10 +127,15 @@ export function GeneralContextProvider(props: {
     onFail: ankiConnectOnFail,
   });
 
-  const $checkAnkiConnect = async ({ onFail }: { onFail?: () => void } = {}) => {
+  const $checkAnkiConnect = async ({
+    onFail,
+  }: { onFail?: () => void } = {}) => {
     if ($$ankiConnect.state === "ready") return;
+
     if (onFail) ankiConnectOnFail.add(onFail);
+
     $setEnableAnkiConnectConnection(true);
+
     await refetch();
   };
 
@@ -149,12 +155,8 @@ export function GeneralContextProvider(props: {
         isAnkiDroidOldStudyScreen: props.isAnkiDroidOldStudyScreen,
         isAnkiDroidNewStudyScreen: props.isAnkiDroidNewStudyScreen,
         initialDarkMode: props.initialDarkMode,
-        kanjiPageCache,
-        kanjiInfoNotesCache,
         $$ankiConnect,
         $checkAnkiConnect,
-        $$notesManifest,
-        workerApi,
         styleTags: props.styleTags,
         ankiDroidAPI: props.ankiDroidAPI,
         logger: props.logger,
@@ -168,7 +170,11 @@ export function GeneralContextProvider(props: {
 
 export function useGeneralContext() {
   const generalContext = useContext(GeneralContext);
-  if (!generalContext) throw new Error("Missing GeneralContext");
+
+  if (!generalContext) {
+    throw new Error("Missing GeneralContext");
+  }
+
   return Object.assign(
     createCompatPair(
       "$general",

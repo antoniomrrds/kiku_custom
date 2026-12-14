@@ -4,34 +4,37 @@ import { extractKanji } from "#/src/lib/kana";
 import { parseFurigana } from "#/src/lib/parse-furigana";
 import { useAnkiFieldContext } from "#/src/contexts/AnkiFieldsContext";
 import { useCardContext } from "#/src/contexts/CardContext";
-import {
-  KanjiTooltipContextProvider,
-  useKanjiTooltipContext,
-} from "#/src/lazy/contexts/KanjiTooltipContext";
 
 export function Expression() {
   const { $ankiFields } = useAnkiFieldContext();
   const { $initialSide, $isInitialSide } = useCardContext();
 
   const $doc = createMemo(() => parseHtml($ankiFields.ExpressionFurigana));
+
   const $isRuby = createMemo(() => $doc().querySelector("ruby"));
+
   const $furiganaData = createMemo(() =>
     parseFurigana($isRuby() ? "" : $ankiFields.ExpressionFurigana),
   );
 
+  const $hasKanji = createMemo(
+    () => extractKanji($ankiFields.Expression).length > 0,
+  );
+
   function ExpressionRuby() {
     return (
-      <For each={Array.from($doc().body.childNodes)}>{(node) => <RenderNode node={node} />}</For>
+      <For each={Array.from($doc().body.childNodes)}>
+        {(node) => <RenderNode node={node} />}
+      </For>
     );
   }
 
   function ExpressionNoFurigana() {
     return (
       <ruby>
-        <For each={Array.from($ankiFields.Expression)}>{(char) => <CharSpan char={char} />}</For>
-        <Show
-          when={$ankiFields.ExpressionReading && extractKanji($ankiFields.Expression).length > 0}
-        >
+        {$ankiFields.Expression}
+
+        <Show when={$ankiFields.ExpressionReading && $hasKanji()}>
           <rt>{$ankiFields.ExpressionReading}</rt>
         </Show>
       </ruby>
@@ -46,19 +49,17 @@ export function Expression() {
             <Match when={item.type === "ruby" && item}>
               {(rubyItem) => (
                 <ruby>
-                  <For each={Array.from(rubyItem().text.trim())}>
-                    {(char) => <CharSpan char={char} />}
-                  </For>
-                  <Show when={rubyItem().reading.trim() !== "" || rubyItem().reading === " "}>
+                  {rubyItem().text.trim()}
+
+                  <Show when={rubyItem().reading.trim() !== ""}>
                     <rt>{rubyItem().reading}</rt>
                   </Show>
                 </ruby>
               )}
             </Match>
+
             <Match when={item.type === "text" && item}>
-              <span>
-                <For each={Array.from(item.text.trim())}>{(char) => <CharSpan char={char} />}</For>
-              </span>
+              {item.text.trim()}
             </Match>
           </Switch>
         )}
@@ -67,82 +68,69 @@ export function Expression() {
   }
 
   return (
-    <KanjiTooltipContextProvider>
-      <Switch>
-        <Match when={$initialSide() === "front" && $isInitialSide()}>
-          {$ankiFields.Expression}
-        </Match>
-        <Match when={$isRuby()}>
-          <ExpressionRuby />
-        </Match>
-        <Match when={$furiganaData().length === 0 || !$ankiFields.ExpressionFurigana.includes("[")}>
-          <ExpressionNoFurigana />
-        </Match>
-        <Match when={true}>
-          <ExpressionFurigana />
-        </Match>
-      </Switch>
-    </KanjiTooltipContextProvider>
+    <Switch>
+      <Match when={$initialSide() === "front" && $isInitialSide()}>
+        {$ankiFields.Expression}
+      </Match>
+
+      <Match when={$isRuby()}>
+        <ExpressionRuby />
+      </Match>
+
+      <Match
+        when={
+          $furiganaData().length === 0 ||
+          !$ankiFields.ExpressionFurigana.includes("[")
+        }
+      >
+        <ExpressionNoFurigana />
+      </Match>
+
+      <Match when={true}>
+        <ExpressionFurigana />
+      </Match>
+    </Switch>
   );
 }
 
 function RenderNode(props: { node: Node }) {
-  const $el = createMemo(() => props.node as HTMLElement);
-  const $tagName = createMemo(() => $el().tagName?.toLowerCase());
+  const node = props.node;
 
-  return (
-    <Switch>
-      <Match when={$el().nodeType === Node.TEXT_NODE}>
-        <For each={Array.from($el().textContent)}>{(char) => <CharSpan char={char} />}</For>
-      </Match>
-      <Match when={$el().nodeType === Node.ELEMENT_NODE}>
-        <Switch fallback={<span innerHTML={$el().outerHTML} />}>
-          <Match when={$tagName() === "rt"}>
-            <rt innerHTML={$el().innerHTML} />
-          </Match>
-          <Match when={$tagName() === "rp"}>
-            <rp innerHTML={$el().innerHTML} />
-          </Match>
-          <Match when={$tagName() === "ruby"}>
-            <ruby>
-              <For each={Array.from($el().childNodes)}>
-                {(child) => <RenderNode node={child} />}
-              </For>
-            </ruby>
-          </Match>
-          <Match when={$tagName() === "rb"}>
-            <For each={Array.from($el().childNodes)}>{(child) => <RenderNode node={child} />}</For>
-          </Match>
-        </Switch>
-      </Match>
-    </Switch>
-  );
-}
+  if (node.nodeType === Node.TEXT_NODE) {
+    return node.textContent;
+  }
 
-function CharSpan(props: { char: string }) {
-  const { $initialSide } = useCardContext();
-  const $kanji = createMemo(() => extractKanji(props.char)[0]);
-  const { onInactive, onActive } = useKanjiTooltipContext();
+  if (node.nodeType !== Node.ELEMENT_NODE) {
+    return null;
+  }
 
-  return (
-    <Switch>
-      <Match when={$initialSide() === "back"}>
-        <span
-          tabindex={0}
-          class="tappable"
-          on:mouseenter={(e) => onActive(e, $kanji())}
-          on:mouseleave={onInactive}
-          on:focusin={(e) => onActive(e, $kanji())}
-          on:focusout={onInactive}
-          on:touchstart={(e) => onActive(e, $kanji())}
-          on:touchend={(e) => e.stopPropagation()}
-        >
-          {props.char}
-        </span>
-      </Match>
-      <Match when={$initialSide() === "front"}>
-        <span>{props.char}</span>
-      </Match>
-    </Switch>
-  );
+  const element = node as HTMLElement;
+  const tagName = element.tagName.toLowerCase();
+
+  switch (tagName) {
+    case "ruby":
+      return (
+        <ruby>
+          <For each={Array.from(element.childNodes)}>
+            {(child) => <RenderNode node={child} />}
+          </For>
+        </ruby>
+      );
+
+    case "rt":
+      return <rt>{element.textContent}</rt>;
+
+    case "rp":
+      return <rp>{element.textContent}</rp>;
+
+    case "rb":
+      return (
+        <For each={Array.from(element.childNodes)}>
+          {(child) => <RenderNode node={child} />}
+        </For>
+      );
+
+    default:
+      return <span innerHTML={element.outerHTML} />;
+  }
 }
