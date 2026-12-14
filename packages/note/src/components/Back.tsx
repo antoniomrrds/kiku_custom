@@ -5,6 +5,7 @@ import {
   Match,
   on,
   onMount,
+  Show,
   Switch,
 } from "solid-js";
 import { isServer } from "solid-js/web";
@@ -27,6 +28,8 @@ import { FieldGroupContextProvider } from "#/src/contexts/FieldGroupContext";
 import { useGeneralContext } from "#/src/contexts/GeneralContext";
 import { usePitch } from "#/src/hooks/pitch";
 import { ExpressionSection } from "./ExpressionSection";
+import { identifyDeck, LANGUAGE } from "#/src/lib/identifyDeck";
+import { useConfigContext } from "#/src/contexts/ConfigContext";
 
 // oxfmt-ignore
 const Lazy = {
@@ -80,7 +83,11 @@ const Lazy = {
 export function Back(props: { onExitNested?: () => void }) {
   const { navigateBack } = useNavigationTransition();
   const { $card, $setCard, nested } = useCardContext();
+  const { $config } = useConfigContext();
+
   const { $ankiFields, $isInitialAnkiFields } = useAnkiFieldContext();
+  const targetLanguage = createMemo(() => identifyDeck($ankiFields.Deck));
+
   const loadPlugin = useLoadPlugin();
   const { logger } = useGeneralContext();
   usePitch();
@@ -146,20 +153,22 @@ export function Back(props: { onExitNested?: () => void }) {
           {$card.ready && <Lazy.HeaderMain onExitNested={props.onExitNested} />}
 
           <div class="flex flex-col">
-            <div class="flex justify-between gap-2 items-start mb-0.5 sm:mb-2">
-              <div
-                class="text-xl sm:text-2xl min-h-lh hover:h-auto overflow-hidden transition-[height] [interpolate-size:allow-keywords] w-full"
-                classList={{
-                  "h-lh": $isInitialAnkiFields(),
-                  "h-auto": !$isInitialAnkiFields(),
-                }}
-              >
-                {$card.ready && <Lazy.RelatedExpression />}
+            <Show when={$config.relatedExpressionEnable}>
+              <div class="flex justify-between gap-2 items-start mb-0.5 sm:mb-2">
+                <div
+                  class="text-xl sm:text-2xl min-h-lh hover:h-auto overflow-hidden transition-[height] [interpolate-size:allow-keywords] w-full"
+                  classList={{
+                    "h-lh": $isInitialAnkiFields(),
+                    "h-auto": !$isInitialAnkiFields(),
+                  }}
+                >
+                  {$card.ready && <Lazy.RelatedExpression />}
+                </div>
+                <div class="mt-1 min-w-20 flex justify-end">
+                  {$card.ready && <Lazy.Frequency />}
+                </div>
               </div>
-              <div class="mt-1 min-w-20 flex justify-end">
-                {$card.ready && <Lazy.Frequency />}
-              </div>
-            </div>
+            </Show>
             <div
               class="expression-picture-box"
               classList={{

@@ -344,12 +344,20 @@ function RelatedExpressionSettings() {
   return (
     <Section>
       <SectionTitle>Related Expression</SectionTitle>
+
       <div class="grid grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] rounded-box gap-2 sm:gap-4">
+        <ToggleSetting
+          configKey="relatedExpressionEnable"
+          label="Enable"
+          tooltip="Enable or disable the Related Expression section."
+        />
+
         <ToggleSetting
           configKey="relatedExpressionExcludeNewCards"
           label="Exclude New Cards"
           tooltip="Exclude new (unstudied) cards from related expression results"
         />
+
         <ToggleSetting
           configKey="relatedExpressionFallback"
           label="Fallback"

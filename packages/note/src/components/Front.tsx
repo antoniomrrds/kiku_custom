@@ -17,6 +17,7 @@ import { useAnkiFieldContext } from "#/src/contexts/AnkiFieldsContext";
 import { useConfigContext } from "#/src/contexts/ConfigContext";
 import { useGeneralContext } from "#/src/contexts/GeneralContext";
 import { ExpressionSection } from "./ExpressionSection";
+import { identifyDeck, LANGUAGE } from "#/src/lib/identifyDeck";
 
 // oxfmt-ignore
 const Lazy = {
@@ -57,6 +58,8 @@ export function Front() {
   const { $ankiFields, $isInitialAnkiFields } = useAnkiFieldContext();
   const [$clicked, $setClicked] = createSignal(false);
   const [$hideExpression, $setHideExpression] = createSignal(false);
+  const targetLanguage = createMemo(() => identifyDeck($ankiFields.Deck));
+
   const { $config } = useConfigContext();
   const { logger } = useGeneralContext();
   const loadPlugin = useLoadPlugin();
@@ -109,17 +112,27 @@ export function Front() {
           {$card.ready && <Lazy.HeaderMain />}
           <hr class="border-t border-primary" />
           <div class="flex flex-col">
-            <div class="flex justify-between gap-2 items-start mb-0.5 sm:mb-2">
-              <div
-                class="text-xl sm:text-2xl min-h-lh hover:h-auto overflow-hidden transition-[height] [interpolate-size:allow-keywords] w-full"
-                classList={{
-                  "h-lh": $isInitialAnkiFields(),
-                  "h-auto": !$isInitialAnkiFields(),
-                }}
-              >
-                {$card.ready && <Lazy.RelatedExpression />}
+            <Show
+              when={
+                $config.relatedExpressionEnable &&
+                targetLanguage()?.language === LANGUAGE.JAPANESE
+              }
+            >
+              <div class="flex justify-between gap-2 items-start mb-0.5 sm:mb-2">
+                <div
+                  class="text-xl sm:text-2xl min-h-lh hover:h-auto overflow-hidden transition-[height] [interpolate-size:allow-keywords] w-full"
+                  classList={{
+                    "h-lh": $isInitialAnkiFields(),
+                    "h-auto": !$isInitialAnkiFields(),
+                  }}
+                >
+                  <Show when={$card.ready}>
+                    <Lazy.RelatedExpression />
+                  </Show>
+                </div>
               </div>
-            </div>
+            </Show>
+
             <div
               class="expression-picture-box tappable"
               on:click={() => {

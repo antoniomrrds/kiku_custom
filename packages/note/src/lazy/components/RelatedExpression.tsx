@@ -34,13 +34,19 @@ function $RelatedExpression() {
   const { logger } = useGeneralContext();
   const { $card, $setCard, $initialSide, $$card } = useCardContext();
   const { $config } = useConfigContext();
-  const { $ankiFields, $setAnkiFields, resetAnkiFields, initialAnkiFields, $isInitialAnkiFields } =
-    useAnkiFieldContext();
+  const {
+    $ankiFields,
+    $setAnkiFields,
+    resetAnkiFields,
+    initialAnkiFields,
+    $isInitialAnkiFields,
+  } = useAnkiFieldContext();
   const [$ref, $setRef] = createSignal<HTMLDivElement>();
 
   const $displayExpression = createMemo(() => {
     if ($initialSide() === "back") return initialAnkiFields.Expression;
-    if (initialAnkiFields.IsSentenceCard || initialAnkiFields.IsAudioCard) return "?";
+    if (initialAnkiFields.IsSentenceCard || initialAnkiFields.IsAudioCard)
+      return "?";
     return initialAnkiFields.Expression;
   });
 
@@ -57,9 +63,13 @@ function $RelatedExpression() {
           if (excludeNewCards)
             return (
               !newCardIds.has(v.cards[0]) &&
-              v.fields["ExpressionReading"].value !== initialAnkiFields.ExpressionReading
+              v.fields["ExpressionReading"].value !==
+                initialAnkiFields.ExpressionReading
             );
-          return v.fields["ExpressionReading"].value !== initialAnkiFields.ExpressionReading;
+          return (
+            v.fields["ExpressionReading"].value !==
+            initialAnkiFields.ExpressionReading
+          );
         })
         .sort(sortNote);
     }
@@ -84,9 +94,15 @@ function $RelatedExpression() {
     let relatedExpression = query.relatedExpression;
 
     if (excludeNewCards) {
-      fallbackPriority1 = fallbackPriority1.filter((v) => !newCardIds.has(v.cards[0]));
-      fallbackPriority2 = fallbackPriority2.filter((v) => !newCardIds.has(v.cards[0]));
-      relatedExpression = relatedExpression.filter((v) => !newCardIds.has(v.cards[0]));
+      fallbackPriority1 = fallbackPriority1.filter(
+        (v) => !newCardIds.has(v.cards[0]),
+      );
+      fallbackPriority2 = fallbackPriority2.filter(
+        (v) => !newCardIds.has(v.cards[0]),
+      );
+      relatedExpression = relatedExpression.filter(
+        (v) => !newCardIds.has(v.cards[0]),
+      );
     }
 
     if (!$config.relatedExpressionFallback) {
@@ -107,15 +123,25 @@ function $RelatedExpression() {
     } else if (relatedExpression?.length && relatedExpression.length >= 2) {
       return dedupeByCardId(relatedExpression);
     } else {
-      return dedupeByCardId([...fallbackPriority2, ...fallbackPriority1]).slice(0, 2);
+      return dedupeByCardId([...fallbackPriority2, ...fallbackPriority1]).slice(
+        0,
+        2,
+      );
     }
   });
 
-  const $newNotes = createMemo(() => new Set($$card()?.newNotes.flatMap((n) => n.cards) ?? []));
-  const $isNewNote = createMemo(() => $newNotes().has(Number(initialAnkiFields.CardID)));
+  const $newNotes = createMemo(
+    () => new Set($$card()?.newNotes.flatMap((n) => n.cards) ?? []),
+  );
+  const $isNewNote = createMemo(() =>
+    $newNotes().has(Number(initialAnkiFields.CardID)),
+  );
 
   const isExplicitRelatedExpression = (note: AnkiNote) => {
-    return $$card()?.relatedExpression?.some((n) => n.noteId === note.noteId) ?? false;
+    return (
+      $$card()?.relatedExpression?.some((n) => n.noteId === note.noteId) ??
+      false
+    );
   };
 
   createEffect(
@@ -144,7 +170,9 @@ function $RelatedExpression() {
           if (audio instanceof HTMLAnchorElement) audio.click();
           if (audio instanceof HTMLAudioElement) void audio.play();
         } else {
-          logger.debug("[RelatedExpression] autoPlay: no expression audio to play");
+          logger.debug(
+            "[RelatedExpression] autoPlay: no expression audio to play",
+          );
         }
       },
       {
@@ -172,80 +200,91 @@ function $RelatedExpression() {
   });
 
   return (
-    <div ref={$setRef} class="flex gap-x-2 sm:gap-x-4 flex-wrap relative">
-      <Show when={$relatedExpression().length || ($isNewNote() && $initialSide() === "back")}>
-        <div class="flex gap-px items-center">
-          <MoveDown
-            class="size-4 sm:size-5 text-base-content-faint"
-            classList={{
-              hidden: !$hasMultipleRows(),
-            }}
-          ></MoveDown>
-          <button
-            class="hover:text-base-content transition-colors cursor-pointer animate-fade-in-sm indicator"
-            classList={{
-              "text-base-content-soft": !$isInitialAnkiFields(),
-              "text-base-content": $isInitialAnkiFields(),
-            }}
-            on:click={() => {
-              $setCard("fadeInTopSection", false);
-              resetAnkiFields();
-              $setCard("side", $initialSide());
-            }}
-            on:touchend={(e) => e.stopPropagation()}
-          >
-            {$displayExpression()}
-            <Show when={$isNewNote() && $initialSide() === "back"}>
-              <span class="status status-info"></span>
-            </Show>
-          </button>
-        </div>
-      </Show>
-      <For each={$relatedExpression()}>
-        {(note) => {
-          const cardId = note.cards[0]?.toString() ?? "";
-          const isNew = $newNotes().has(Number(cardId));
-          return (
+    <Show when={$config.relatedExpressionEnable}>
+      <div ref={$setRef} class="flex gap-x-2 sm:gap-x-4 flex-wrap relative">
+        <Show
+          when={
+            $relatedExpression().length ||
+            ($isNewNote() && $initialSide() === "back")
+          }
+        >
+          <div class="flex gap-px items-center">
+            <MoveDown
+              class="size-4 sm:size-5 text-base-content-faint"
+              classList={{
+                hidden: !$hasMultipleRows(),
+              }}
+            ></MoveDown>
             <button
               class="hover:text-base-content transition-colors cursor-pointer animate-fade-in-sm indicator"
               classList={{
-                "text-base-content-soft underline underline-offset-4 sm:underline-offset-5 decoration-1":
-                  $ankiFields.CardID !== cardId && isExplicitRelatedExpression(note),
-                "text-base-content-soft":
-                  $ankiFields.CardID !== cardId && !isExplicitRelatedExpression(note),
-                "text-base-content underline underline-offset-4 sm:underline-offset-5 decoration-1":
-                  $ankiFields.CardID === cardId && isExplicitRelatedExpression(note),
-                "text-base-content":
-                  $ankiFields.CardID === cardId && !isExplicitRelatedExpression(note),
+                "text-base-content-soft": !$isInitialAnkiFields(),
+                "text-base-content": $isInitialAnkiFields(),
               }}
               on:click={() => {
                 $setCard("fadeInTopSection", false);
-                $setAnkiFields({
-                  ...ankiFieldsSkeleton,
-                  ...Object.fromEntries(
-                    Object.entries(note.fields).map(([key, value]) => {
-                      return [key, value.value];
-                    }),
-                  ),
-                  CardID: cardId,
-                  Tags: note.tags.join(" "),
-                  __IS_ROOT__: false,
-                });
-                $setCard("side", "back");
+                resetAnkiFields();
+                $setCard("side", $initialSide());
               }}
               on:touchend={(e) => e.stopPropagation()}
             >
-              {$initialSide() === "front"
-                ? note.fields.ExpressionReading.value
-                : note.fields.Expression.value}
-              <Show when={isNew}>
+              {$displayExpression()}
+              <Show when={$isNewNote() && $initialSide() === "back"}>
                 <span class="status status-info"></span>
               </Show>
             </button>
-          );
-        }}
-      </For>
-    </div>
+          </div>
+        </Show>
+        <For each={$relatedExpression()}>
+          {(note) => {
+            const cardId = note.cards[0]?.toString() ?? "";
+            const isNew = $newNotes().has(Number(cardId));
+            return (
+              <button
+                class="hover:text-base-content transition-colors cursor-pointer animate-fade-in-sm indicator"
+                classList={{
+                  "text-base-content-soft underline underline-offset-4 sm:underline-offset-5 decoration-1":
+                    $ankiFields.CardID !== cardId &&
+                    isExplicitRelatedExpression(note),
+                  "text-base-content-soft":
+                    $ankiFields.CardID !== cardId &&
+                    !isExplicitRelatedExpression(note),
+                  "text-base-content underline underline-offset-4 sm:underline-offset-5 decoration-1":
+                    $ankiFields.CardID === cardId &&
+                    isExplicitRelatedExpression(note),
+                  "text-base-content":
+                    $ankiFields.CardID === cardId &&
+                    !isExplicitRelatedExpression(note),
+                }}
+                on:click={() => {
+                  $setCard("fadeInTopSection", false);
+                  $setAnkiFields({
+                    ...ankiFieldsSkeleton,
+                    ...Object.fromEntries(
+                      Object.entries(note.fields).map(([key, value]) => {
+                        return [key, value.value];
+                      }),
+                    ),
+                    CardID: cardId,
+                    Tags: note.tags.join(" "),
+                    __IS_ROOT__: false,
+                  });
+                  $setCard("side", "back");
+                }}
+                on:touchend={(e) => e.stopPropagation()}
+              >
+                {$initialSide() === "front"
+                  ? note.fields.ExpressionReading.value
+                  : note.fields.Expression.value}
+                <Show when={isNew}>
+                  <span class="status status-info"></span>
+                </Show>
+              </button>
+            );
+          }}
+        </For>
+      </div>
+    </Show>
   );
 }
 

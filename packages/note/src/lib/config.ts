@@ -6,6 +6,7 @@ import { colorBase100Map, type DaisyUITheme, daisyUIThemes } from "./theme";
 export type KikuConfig = {
   theme: DaisyUITheme;
   themeDark: DaisyUITheme;
+  relatedExpressionEnable: boolean;
   systemFontPrimary: string;
   systemFontSecondary: string;
   blurNsfw: boolean;
@@ -168,6 +169,10 @@ export function validateConfig(
         typeof config.pictureOnFront === "boolean"
           ? config.pictureOnFront
           : defaultConfig.pictureOnFront,
+      relatedExpressionEnable:
+        typeof config.relatedExpressionEnable === "boolean"
+          ? config.relatedExpressionEnable
+          : defaultConfig.relatedExpressionEnable,
       showPictureDirectlyOnFront:
         typeof config.showPictureDirectlyOnFront === "boolean"
           ? config.showPictureDirectlyOnFront

@@ -12,6 +12,7 @@ export const defaultConfig: KikuConfig = {
   muteNsfw: false,
   pictureOnFront: true,
   showPictureDirectlyOnFront: true,
+  relatedExpressionEnable: false,
   showTheme: true,
   showStartupTime: true,
   ankiConnectAddress: "http://127.0.0.1:8765",
