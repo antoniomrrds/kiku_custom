@@ -26,7 +26,9 @@ export function Sentence() {
     return (
       <div class="flex flex-col justify-center gap-2 items-center text-center">
         <Switch>
-          <Match when={$card.side === "back" && $group().sentenceTranslationField}>
+          <Match
+            when={$card.side === "back" && $group().sentenceTranslationField}
+          >
             <SentenceFieldWithTranslation />
           </Match>
           <Match when={true}>
@@ -55,7 +57,9 @@ function SentenceFieldWithTranslation() {
   onMount(() => {
     const containerRef = $containerRef();
     if (!containerRef) return;
-    const checkbox = containerRef.querySelector<HTMLInputElement>("input[type=checkbox]");
+    const checkbox = containerRef.querySelector<HTMLInputElement>(
+      "input[type=checkbox]",
+    );
     if (!checkbox) return;
     const handleActive = () => {
       checkbox.checked = true;
@@ -86,6 +90,7 @@ function SentenceFieldWithTranslation() {
       class="collapse animate-fade-in border-b-2 rounded-b-none border-base-200"
       ref={$setContainerRef}
     >
+      <hr class="border-t border-primary" />
       <input class="p-0 pointer-events-none" type="checkbox" />
       <div class="collapse-title after:inset-s-5 after:inset-e-auto p-0 pb-2">
         <SentenceField />

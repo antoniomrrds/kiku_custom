@@ -1,12 +1,25 @@
-import { createContext, ErrorBoundary, onCleanup, Show, Suspense, useContext } from "solid-js";
+import {
+  createContext,
+  createMemo,
+  ErrorBoundary,
+  onCleanup,
+  Show,
+  Suspense,
+  useContext,
+} from "solid-js";
 import type { JSX } from "solid-js/jsx-runtime";
 import { createStore, type SetStoreFunction, type Store } from "solid-js/store";
 import { computePosition, offset, flip, shift, arrow } from "@floating-ui/dom";
 import { createSignal, createEffect } from "solid-js";
 import { Portal } from "solid-js/web";
+
 import { extractKanji } from "#/src/lib/kana";
+import { identifyDeck, LANGUAGE } from "#/src/lib/identifyDeck";
+
 import { useBreakpointContext } from "#/src/contexts/BreakpointContext";
 import { useGeneralContext } from "#/src/contexts/GeneralContext";
+import { useAnkiFieldContext } from "#/src/contexts/AnkiFieldsContext";
+
 import { XIcon } from "#/src/lazy/components/Icons";
 import { KanjiContextProvider } from "./KanjiContext";
 import { $KanjiInfo, $KanjiInfoExtra } from "#/src/lazy/components/KanjiInfo";
@@ -20,7 +33,10 @@ type KanjiTooltipStore = {
 type KanjiTooltipContextValue = {
   $kanjiTooltip: Store<KanjiTooltipStore>;
   $setKanjiTooltip: SetStoreFunction<KanjiTooltipStore>;
-  onActive: (event: MouseEvent | TouchEvent | FocusEvent, kanji?: string) => void;
+  onActive: (
+    event: MouseEvent | TouchEvent | FocusEvent,
+    kanji?: string,
+  ) => void;
   onInactive: (event: MouseEvent | TouchEvent | FocusEvent) => void;
   onActiveTooltip: (event: MouseEvent | TouchEvent | FocusEvent) => void;
   onInactiveTooltip: (event: MouseEvent | TouchEvent | FocusEvent) => void;
@@ -29,6 +45,13 @@ type KanjiTooltipContextValue = {
 const KanjiTooltipContext = createContext<KanjiTooltipContextValue>();
 
 export function KanjiTooltipContextProvider(props: { children: JSX.Element }) {
+  const { $ankiFields } = useAnkiFieldContext();
+
+  // O tooltip só é habilitado para decks japoneses.
+  const isJapanese = createMemo(
+    () => identifyDeck($ankiFields.Deck)?.language === LANGUAGE.JAPANESE,
+  );
+
   const [$kanjiTooltip, $setKanjiTooltip] = createStore<KanjiTooltipStore>({
     kanji: "",
     show: false,
@@ -46,6 +69,7 @@ export function KanjiTooltipContextProvider(props: { children: JSX.Element }) {
 
   function scheduleHide() {
     clearHideTimeout();
+
     timeout = setTimeout(() => {
       $setKanjiTooltip("show", false);
       $setKanjiTooltip("kanji", "");
@@ -53,29 +77,40 @@ export function KanjiTooltipContextProvider(props: { children: JSX.Element }) {
     }, 100);
   }
 
-  function onActive(event: MouseEvent | TouchEvent | FocusEvent, kanji: string = "") {
+  function onActive(
+    event: MouseEvent | TouchEvent | FocusEvent,
+    kanji: string = "",
+  ) {
+    if (!isJapanese()) return;
     if (!kanji) return;
     if (!extractKanji(kanji).length) return;
     if (!(event.currentTarget instanceof Element)) return;
+
     clearHideTimeout();
+
     $setKanjiTooltip("show", true);
     $setKanjiTooltip("kanji", kanji);
     $setKanjiTooltip("anchor", event.currentTarget as HTMLElement);
   }
 
   function onInactive(event: MouseEvent | TouchEvent | FocusEvent) {
+    if (!isJapanese()) return;
     if (!(event.currentTarget instanceof Element)) return;
+
     scheduleHide();
   }
 
   function onActiveTooltip() {
+    if (!isJapanese()) return;
     clearHideTimeout();
   }
 
   function onInactiveTooltip() {
+    if (!isJapanese()) return;
     scheduleHide();
   }
 
+  // Limpa o timeout quando o Provider é desmontado.
   onCleanup(() => {
     clearHideTimeout();
   });
@@ -92,14 +127,21 @@ export function KanjiTooltipContextProvider(props: { children: JSX.Element }) {
       }}
     >
       {props.children}
-      <KanjiTooltip />
+
+      <Show when={isJapanese()}>
+        <KanjiTooltip />
+      </Show>
     </KanjiTooltipContext.Provider>
   );
 }
 
 export function useKanjiTooltipContext() {
   const context = useContext(KanjiTooltipContext);
-  if (!context) throw new Error("Missing KanjiTooltipContext");
+
+  if (!context) {
+    throw new Error("Missing KanjiTooltipContext");
+  }
+
   return context;
 }
 
@@ -107,9 +149,13 @@ export type UseKanjiTooltipContext = typeof useKanjiTooltipContext;
 
 function KanjiTooltip() {
   const { $general } = useGeneralContext();
+
   const [$tooltipRef, $setTooltipRef] = createSignal<HTMLDivElement>();
+
   const [$arrowRef, $setArrowRef] = createSignal<HTMLDivElement>();
-  const { $kanjiTooltip, onActiveTooltip, onInactiveTooltip } = useKanjiTooltipContext();
+
+  const { $kanjiTooltip, onActiveTooltip, onInactiveTooltip } =
+    useKanjiTooltipContext();
 
   const [$position, $setPosition] = createStore({
     x: 0,
@@ -125,13 +171,19 @@ function KanjiTooltip() {
     const anchor = $kanjiTooltip.anchor;
     const tooltip = $tooltipRef();
     const arrowEl = $arrowRef();
+
     if ($kanjiTooltip.show && anchor && tooltip && arrowEl) {
       computePosition(anchor, tooltip, {
         placement: bp.isAtLeast("sm") ? "bottom-start" : "bottom",
         middleware: [
-          offset({ mainAxis: -5, crossAxis: 0 }),
+          offset({
+            mainAxis: -5,
+            crossAxis: 0,
+          }),
           flip(),
-          shift({ padding: 5 }),
+          shift({
+            padding: 5,
+          }),
           arrow({
             element: arrowEl,
           }),
@@ -139,6 +191,7 @@ function KanjiTooltip() {
       })
         .then(({ x, y, placement, middlewareData }) => {
           const { x: arrowX, y: arrowY } = middlewareData.arrow ?? {};
+
           const staticSide =
             {
               top: "bottom",
@@ -187,7 +240,11 @@ function KanjiTooltip() {
               top: `${$position.arrowY}px`,
               right: "",
               bottom: "",
-              ...($position.staticSide ? { [$position.staticSide]: "-4px" } : {}),
+              ...($position.staticSide
+                ? {
+                    [$position.staticSide]: "-4px",
+                  }
+                : {}),
             }}
           ></div>
 
@@ -199,18 +256,24 @@ function KanjiTooltip() {
           >
             <XIcon class="size-5 cursor-pointer text-base-content-soft" />
           </button>
+
           <div
             class="relative text-base bg-base-200/97 z-10 p-2 sm:p-4 border border-base-300 rounded-lg font-primary w-xs sm:w-md lg:w-lg shadow-lg max-h-[75vh] overflow-auto"
-            style={{ color: "initial" }}
+            style={{
+              color: "initial",
+            }}
           >
             <Show when={$kanjiTooltip.kanji}>
               <KanjiContextProvider kanji={$kanjiTooltip.kanji}>
                 <Suspense
                   fallback={
-                    <div class="animate-pulse text-base-content-soft text-sm">Loading...</div>
+                    <div class="animate-pulse text-base-content-soft text-sm">
+                      Loading...
+                    </div>
                   }
                 >
                   <$KanjiInfo />
+
                   <div class="text-sm mt-2 sm:mt-4 flex flex-col gap-1 sm:gap-2">
                     <$KanjiInfoExtra />
                   </div>

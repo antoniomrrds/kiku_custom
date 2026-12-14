@@ -4,7 +4,15 @@
   }
 
   .expression-audio-box {
-    @apply flex-1 bg-base-200 p-4 rounded-lg flex flex-col items-center justify-center min-h-38 sm:min-h-56 border-primary border-2;
+    @apply flex-1 bg-base-200 p-4 rounded-lg
+    flex flex-col items-center justify-center
+    min-h-38 sm:min-h-56
+    border-2;
+
+    border-top-color: var(--color-primary);
+    border-bottom-color: var(--color-primary);
+    border-left-color: var(--color-secondary);
+    border-right-color: var(--color-secondary);
   }
 
   .picture-field-background {

@@ -128,6 +128,7 @@ export function Back(props: { onExitNested?: () => void }) {
         <Match when={$card.page === "kanji" && $card.ready}>
           <Lazy.KanjiPage />
         </Match>
+
         <Match when={$card.page === "nested" && $card.ready}>
           <AnkiFieldContextProvider
             initialAnkiFields={$card.nestedAnkiFields}
